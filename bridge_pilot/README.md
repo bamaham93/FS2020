@@ -27,3 +27,11 @@ six times, unless acknowledged or permanently rejected, with retry state
 preserved in SQLite. Exhausted rows stay in the isolated outbox for inspection.
 As this pilot has no cleanup or operator UI, use a fresh state file for
 each independent trial and dispose of the pilot state when finished.
+
+Run the pilot checks explicitly in the pilot environment:
+
+```sh
+python -m unittest -v bridge_pilot.pilot_checks
+```
+
+Normal site test discovery does not load these checks or require the pilot dependencies.
