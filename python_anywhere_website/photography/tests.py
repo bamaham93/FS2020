@@ -171,6 +171,20 @@ class PhotographyViewsTestCase(TestCase):
         self.assertIn(self.featured_essay1, featured_essays)
         self.assertIn(self.featured_essay2, featured_essays)
 
+    def test_dashboard_links_to_verified_publication_credits(self):
+        response = self.client.get(reverse("photography:dashboard"))
+        self.assertContains(response, 'href="#as-published"')
+        self.assertContains(response, 'id="as-published-heading">As Published')
+        self.assertContains(response, "weren’t commissioned assignments")
+        for url in (
+            "https://news.berkeley.edu/2026/05/19/"
+            "violence-against-women-remains-high-particularly-for-marginalized-groups/",
+            "https://www.interlochenpublicradio.org/ipr-news/2026-02-04/"
+            "northern-michigan-fundraiser-kicks-off-amid-growing-food-bank-demand",
+            "https://elite-roofinggroup.co.uk/image-credits",
+        ):
+            self.assertContains(response, f'href="{url}"')
+
     def test_dashboard_does_not_show_regular_essays(self):
         """Test that non-featured essays don't appear on dashboard."""
         response = self.client.get(reverse("photography:dashboard"))
