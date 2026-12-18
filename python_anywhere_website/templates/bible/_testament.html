@@ -1,0 +1,13 @@
+<section class="card" id="{{ anchor }}" aria-labelledby="{{ anchor }}-title">
+    <h2 id="{{ anchor }}-title">{{ name }}</h2>
+    <ul class="list-unstyled mb-0">
+        {% for book in books %}
+        <li data-name="{{ book.name }}">
+            <a href="{% url 'bible:chapter_list' book.slug %}">
+                <span>{{ book.name }}</span>
+                <small>{{ book.chapters }} chapter{{ book.chapters|pluralize }}</small>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>

@@ -1,21 +1,9 @@
-<div class="chapter-navigation {% if extra_class %}{{ extra_class }}{% endif %}">
+<nav class="bible-navigation" aria-label="Chapter navigation">
     {% if prev_book and prev_chapter %}
-    <a href="{% url 'bible:chapter_reader' prev_book.slug prev_chapter %}" class="btn btn-outline-secondary">
-        ← Previous
-    </a>
-    {% else %}
-    <span class="btn btn-outline-secondary disabled">← Previous</span>
+    <a rel="prev" href="{% url 'bible:chapter_reader' prev_book.slug prev_chapter %}" aria-label="Previous chapter, {{ prev_book.name }} {{ prev_chapter }}">← Previous</a>
     {% endif %}
-
-    <a href="{% url 'bible:chapter_list' book.slug %}" class="btn btn-outline-primary">
-        Chapters
-    </a>
-
+    <a href="{% url 'bible:chapter_list' book.slug %}">Chapters</a>
     {% if next_book and next_chapter %}
-    <a href="{% url 'bible:chapter_reader' next_book.slug next_chapter %}" class="btn btn-outline-secondary">
-        Next →
-    </a>
-    {% else %}
-    <span class="btn btn-outline-secondary disabled">Next →</span>
+    <a rel="next" href="{% url 'bible:chapter_reader' next_book.slug next_chapter %}" aria-label="Next chapter, {{ next_book.name }} {{ next_chapter }}">Next →</a>
     {% endif %}
-</div>
+</nav>

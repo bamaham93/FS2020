@@ -588,3 +588,26 @@ class ImportKJVSQLiteTest(TestCase):
             BibleVerse.objects.get(book=book, chapter=3, verse=16).text,
             "For God so loved the world.",
         )
+
+
+class BibleReaderNavigationTest(TestCase):
+    def setUp(self):
+        BibleBook.objects.all().delete()
+        BibleBook.objects.create(
+            name="Jude", slug="jude", order=65, testament="NT", chapters=1
+        )
+        BibleBook.objects.create(
+            name="Revelation", slug="revelation", order=66, testament="NT", chapters=22
+        )
+
+    def test_reader_switch_preserves_chapter_and_cross_book_navigation(self):
+        page = self.client.get(reverse("bible:chapter_reader", args=["revelation", 1]))
+        self.assertContains(page, reverse("bible:continuous_reader_chapter", args=["revelation", 1]))
+        self.assertContains(page, reverse("bible:chapter_reader", args=["jude", 1]))
+        self.assertContains(page, reverse("bible:chapter_reader", args=["revelation", 2]))
+
+    def test_continuous_reader_identifies_starting_chapter(self):
+        url = reverse("bible:continuous_reader_chapter", args=["revelation", 22])
+        page = self.client.get(url)
+        self.assertContains(page, 'aria-label="Revelation 22" aria-current="location"')
+        self.assertContains(page, 'aria-current="location"', count=1)
