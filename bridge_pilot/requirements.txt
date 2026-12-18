@@ -1,0 +1,5 @@
+# Standalone pilot virtualenv; do not install in the live site's environment.
+Django>=5.2,<5.3
+channels>=4.2,<5
+uvicorn[standard]>=0.34,<1
+websockets>=14,<17
