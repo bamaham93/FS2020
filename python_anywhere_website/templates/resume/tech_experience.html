@@ -1,52 +1,69 @@
 {% extends "resume/resume_base.html" %}
 
 {% block section1 %}
-    <h1>Welcome to Tech!</h1>
-    <div class="container p-2">
-        <table class="table table-striped">
-            <tr>
-                <th>Tech</th>
-                <th>Start Date</th>
-                <th>Description</th>
-            </tr>
-            {% for tech in technologies %}
-                <tr>
-                    <td>{{ tech.name }}</td>
-                    <td>{{ tech.start_date }}</td>
-                    <td>{{ tech.short_description }}</td>
-                </tr>
-            {% endfor %}
-        </table>
-    </div>
+<section class="site-section" aria-labelledby="technology-work-heading">
+  <div class="section-heading">
+    <p class="eyebrow">Professional experience</p>
+    <h1 id="technology-work-heading">Live production, operations &amp; systems</h1>
+    <p>I make technology fit the people using it, whether they’re running a live event or coordinating work across a store.</p>
+  </div>
+  <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Experience sections">
+    <a class="btn btn-outline-primary" href="#av-communications">Audio/Visual Communications</a>
+    <a class="btn btn-outline-primary" href="#operations-systems">Operations, Process &amp; Systems</a>
+  </nav>
 
-<hr>
+  <section class="mb-5" aria-labelledby="av-communications">
+    <h2 id="av-communications">Audio/Visual Communications</h2>
+    <p>My live production work spans sound reinforcement, livestream audio, camera and video switching, presentation, and cue planning. I work with presenters, performers, and volunteer operators to turn the program into something the crew can run and the audience can follow.</p>
+    <h3>Church livestream and live translation</h3>
+    <p>I’ve worked through how room sound, recording, and live translation share equipment without needing the same mix. For a live Christmas production, I mapped mic assignments and handoffs scene by scene and turned them into a reference the stage team could use during the show.</p>
+    <div class="d-flex flex-wrap gap-3">
+      <a href="https://blog.jacob-mcgowin.us">Read my production Field Notes</a>
+      <a href="{% url 'photography:dashboard' %}">View my photography</a>
+    </div>
+  </section>
+
+  <section class="mb-5" aria-labelledby="operations-systems">
+    <h2 id="operations-systems">Operations, Process &amp; Systems</h2>
+    <p>Managing a retail operation means working across sales, inventory, logistics, and the people who build or deliver what we sell. I’m used to translating between those teams, finding where a handoff breaks down, and building a process that works for the people on both sides of it.</p>
+    <h3>From the sales floor to the truck</h3>
+    <p>I’ve built tools for turning a configured order into a build sheet, comparing store inventory with public listings, and visualizing truck loads. The point isn’t the code: it’s giving sales, the shop, and logistics a clearer way to work from the same information.</p>
+    <p>Python, Django, and JavaScript are tools I use when the workflow calls for software.</p>
+  </section>
+  <a href="{% url 'resume:contact-me' %}" class="btn btn-primary">Get in touch</a>
+</section>
 {% endblock %}
 
 {% block section2 %}
-{% if jobs %}
-<div class="container p-2">
+{% if jobs or technologies %}
+<section class="site-section" aria-labelledby="work-record-heading">
+  <h2 id="work-record-heading">Work history &amp; technical tools</h2>
+  {% if jobs %}
+  <div class="table-responsive">
     <table class="table table-striped">
-        <tr>
-            <th>Job Title</th>
-            <th>Location</th>
-            <th>Start Date</th>
-            <th>End Date</th>
-            <th>Current Job?</th>
-            <th>Company</th>
-            <th>Notes</th>
-        </tr>
+      <caption class="caption-top">Work history</caption>
+      <thead><tr><th scope="col">Role</th><th scope="col">Company</th><th scope="col">Location</th><th scope="col">Dates</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
         {% for job in jobs %}
-        <tr>
-            <td>{{ job.title }}</td>
-            <td>{{ job.location }}</td>
-            <td>{{ job.start_date }}</td>
-            <td>{{ job.end_date }}</td>
-            <td>{{ job.is_current }}</td>
-            <td>{{ job.company }}</td>
-            <td>{{ job.notes }}</td>
-        </tr>
+        <tr><th scope="row">{{ job.title }}</th><td>{{ job.company }}</td><td>{{ job.location }}</td><td>{{ job.start_date }}{% if job.is_current %} to present{% elif job.end_date %} to {{ job.end_date }}{% endif %}</td><td>{{ job.notes|linebreaksbr }}</td></tr>
         {% endfor %}
+      </tbody>
     </table>
-</div>
+  </div>
+  {% endif %}
+  {% if technologies %}
+  <div class="table-responsive">
+    <table class="table table-striped">
+      <caption class="caption-top">Technical tools</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Started</th><th scope="col">Description</th></tr></thead>
+      <tbody>
+        {% for tech in technologies %}
+        <tr><th scope="row">{{ tech.name }}</th><td>{{ tech.start_date|default_if_none:"" }}</td><td>{{ tech.short_description }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
 {% endif %}
 {% endblock %}

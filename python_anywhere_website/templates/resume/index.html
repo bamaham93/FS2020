@@ -1,67 +1,21 @@
 {% extends "resume/resume_base.html" %}
 
 {% block section1 %}
+<section class="site-section" aria-labelledby="experience-heading">
+  <div class="section-heading">
+    <p class="eyebrow">Jacob McGowin</p>
+    <h1 id="experience-heading">Work &amp; experience</h1>
+    <p>I bring together people who approach the same job from very different angles, whether that’s a live event or the daily work of a store.</p>
+  </div>
+</section>
+{% include 'resume/work_lanes.html' %}
 {% endblock %}
 
 {% block section2 %}
-<div class="container" id="resume-index-container">
-    <div class="carousel slide" data-bs-ride="carousel" id="carouselExampleCaptions">
-        <div class="carousel-indicators">
-            <button aria-current="true" aria-label="Slide 1" class="active" data-bs-slide-to="0"
-                    data-bs-target="#carouselExampleCaptions" type="button"></button>
-            <button aria-label="Slide 2" data-bs-slide-to="1" data-bs-target="#carouselExampleCaptions"
-                    type="button"></button>
-            <button aria-label="Slide 3" data-bs-slide-to="2" data-bs-target="#carouselExampleCaptions"
-                    type="button"></button>
-        </div>
-        <div class="carousel-inner">
-            <div class="carousel-item active">
-                <a href="{% url 'resume:aviation' %}">
-                    <img alt="..."
-                         class="d-block w-100"
-                         class="resume-carousel-img" src="https://images.unsplash.com/photo-1552773346-ca6976a5d4ca?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=869&q=80">
-                </a>
-                <div class="carousel-caption d-none d-md-block">
-                    <h1>Aviation</h1>
-                    <p>Need qualified help from an experienced A&P Mechanic?</p>
-                </div>
-            </div>
-            <div class="carousel-item">
-                <a href="{% url 'resume:tech' %}">
-                    <img alt="..."
-                         class="d-block w-100"
-                         class="resume-carousel-img" src="https://images.unsplash.com/photo-1605379399642-870262d3d051?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=906&q=80">
-                </a>
-                <div class="carousel-caption d-none d-md-block">
-                    <h1>Python Developer</h1>
-                    <p>Need to hire a Python Developer with an eye for detail?</p>
-                </div>
-            </div>
-
-            <div class="carousel-item">
-                <a href="{% url 'resume:contact-me' %}">
-                    <img alt="..."
-                         class="d-block w-100"
-                         class="resume-carousel-img" src="https://images.unsplash.com/photo-1450101499163-c8848c66ca85?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=870&q=80">
-                </a>
-                <div class="carousel-caption d-none d-md-block">
-                    <h1 id="contact-me-carousel-header">Contact Me</h1>
-                    <p id="contact-me-carousel-text">Need to get in touch? Leave me a message and I'll get right back
-                        with you!</p>
-                </div>
-            </div>
-
-            <button class="carousel-control-prev" data-bs-slide="prev" data-bs-target="#carouselExampleCaptions"
-                    type="button">
-                <span aria-hidden="true" class="carousel-control-prev-icon"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" data-bs-slide="next" data-bs-target="#carouselExampleCaptions"
-                    type="button">
-                <span aria-hidden="true" class="carousel-control-next-icon"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
-        </div>
-    </div>
-</div>
+<section class="site-section" aria-labelledby="more-experience">
+  <h2 id="more-experience">Aviation &amp; contact</h2>
+  <p>My background also includes aviation maintenance and practical cockpit tools.</p>
+  <a href="{% url 'resume:aviation' %}" class="btn btn-outline-primary">Aviation experience</a>
+  <a href="{% url 'resume:contact-me' %}" class="btn btn-primary">Contact me</a>
+</section>
 {% endblock %}

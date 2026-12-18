@@ -251,6 +251,11 @@ h6,
   padding: clamp(3.5rem, 8vw, 6.5rem) 0;
 }
 
+#av-communications,
+#operations-systems {
+  scroll-margin-top: 6rem;
+}
+
 .site-section--home {
   padding-top: clamp(3.5rem, 8vw, 6.25rem);
 }
