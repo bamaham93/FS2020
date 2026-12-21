@@ -23,12 +23,73 @@
     </div>
   </section>
 
-  <section class="mb-5" aria-labelledby="operations-systems">
+  <section class="operations" aria-labelledby="operations-systems">
     <h2 id="operations-systems">Operations, Process &amp; Systems</h2>
-    <p>Managing a retail operation means working across sales, inventory, logistics, and the people who build or deliver what we sell. I’m used to translating between those teams, finding where a handoff breaks down, and building a process that works for the people on both sides of it.</p>
-    <h3>From the sales floor to the truck</h3>
-    <p>I’ve built tools for turning a configured order into a build sheet, comparing store inventory with public listings, and visualizing truck loads. The point isn’t the code: it’s giving sales, the shop, and logistics a clearer way to work from the same information.</p>
-    <p>Python, Django, and JavaScript are tools I use when the workflow calls for software.</p>
+    <div class="operations-intro">
+      <div>
+        <p class="eyebrow">Green Acres Outdoor Living · Marietta, GA</p>
+        <h3>From the sales floor to the truck</h3>
+        <p>How many 10 × 16 sheds can you put on a trailer? I can give you the length of the trailer, and you still don’t have enough information. How far do the eaves stick out? How tall is each building? Which one goes on the upper deck?</p>
+        <p>As the store manager, I get to ask those questions. As the fellow who wrote the software, I have to figure out how to answer them. I wrote CrossCut to manage our shed inventory. It now includes a tool for visualizing truck loads in 3D.</p>
+      </div>
+      <figure class="load-sketch">
+        <svg viewBox="0 0 480 250" role="img" aria-labelledby="load-title load-desc">
+          <title id="load-title">A shed load on a step deck trailer</title>
+          <desc id="load-desc">The shorter shed on the raised front deck reaches higher above the road than either building on the lower deck.</desc>
+          <defs>
+            <pattern id="shed-siding" width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="M2 0v10" stroke="currentColor" opacity=".2"/>
+            </pattern>
+            <g id="shed-end" fill="url(#shed-siding)" stroke="currentColor" stroke-width="2">
+              <path d="M0 118V34L60 0l60 34v84Z"/>
+              <path d="M-7 32 60 -6l67 38M-7 38 60 0l67 38M0 40h120M4 40v78M116 40v78"/>
+              <path d="M30 118V52h60v66M60 52v66M30 52l60 66m0-66-60 66"/>
+            </g>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 160H140l14 24h301v8H149l-14-24H16ZM32 168v6h8v-6M180 192v30m-7 0h14M11 226H469"/>
+            <circle cx="369" cy="209" r="17"/><circle cx="409" cy="209" r="17"/>
+            <circle cx="369" cy="209" r="7"/><circle cx="409" cy="209" r="7"/>
+          </g>
+          <use href="#shed-end" transform="translate(21 50) scale(.93)"/>
+          <use href="#shed-end" transform="translate(162 66)"/>
+          <use href="#shed-end" transform="translate(302 66)"/>
+          <g stroke="#f3c17b" fill="none" stroke-width="2">
+            <path d="M77 44H454" stroke-dasharray="5 5"/>
+            <path d="M450 44v182m-5-175 5-7 5 7m-10 168 5 7 5-7"/>
+            <circle cx="77" cy="44" r="4" fill="#f3c17b"/>
+          </g>
+          <text x="77" y="30" fill="#f3c17b" font-size="16" font-weight="700">Highest point</text>
+        </svg>
+        <figcaption>In this example, the shortest shed determines the overall height of the load.</figcaption>
+      </figure>
+    </div>
+
+    <div class="operations-flow">
+      <p class="eyebrow">CrossCut · Inventory management</p>
+      <h3>Have we ordered it yet?</h3>
+      <p>There’s a difference between deciding to order a building and actually placing the order. If I’m the only one who knows which of those two things I’ve done, what happens on my day off? I built CrossCut so the next person can pull up the building and see where we are.</p>
+      <ol>
+        <li><strong>Wishlist</strong> I’d like to have one of these.</li>
+        <li><strong>To Order</strong> I’ve decided to order one of these.</li>
+        <li><strong>Ordered</strong> I’ve submitted the order to the manufacturer.</li>
+        <li><strong>Inventory</strong> It’s available for sale.</li>
+        <li><strong>Sold</strong> Someone else liked it, too!</li>
+      </ol>
+    </div>
+
+    <div class="operations-examples">
+      <h3>What does the next person need to know?</h3>
+      <dl>
+        <dt>For the builder</dt>
+        <dd>A six-foot double door is easy enough to put on an order. Where does it go? I connected the 3D designer to the build sheet so the builder can see the doors and windows on a floor plan drawn from the saved layout.</dd>
+        <dt>For the driver</dt>
+        <dd>Once I’ve worked out the load, I can print a diagram that puts the serial number, size, style, trim level and door location right on each building. The driver can match the diagram to the buildings on the lot.</dd>
+        <dt>For the sales team</dt>
+        <dd>If you’re looking at a shed on our website and call me about it, we ought to agree on whether it’s available and what it costs. I built a nightly check that compares our inventory with the public listings and brings the advertised prices into CrossCut.</dd>
+      </dl>
+    </div>
+    <p class="operations-tools"><strong>Behind the scenes</strong> I built CrossCut with Python, Django and JavaScript. Celery runs scheduled jobs, including the website checks and weekly database backups.</p>
   </section>
   <a href="{% url 'resume:contact-me' %}" class="btn btn-primary">Get in touch</a>
 </section>
