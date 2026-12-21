@@ -256,6 +256,142 @@ h6,
   scroll-margin-top: 6rem;
 }
 
+.operations {
+  border-top: 1px solid var(--line);
+  padding-top: 2.5rem;
+}
+
+.operations h2 {
+  font-size: clamp(2rem, 4vw, 3.65rem);
+  margin: 0 0 2rem;
+}
+
+.operations h3 {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  margin: 0 0 1rem;
+}
+
+.operations-intro, .operations-examples {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+
+.load-sketch {
+  margin: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  background-color: var(--sky-deep);
+  background-image: linear-gradient(#ffffff09 1px, transparent 1px),
+                    linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--paper-bright);
+  border-radius: var(--radius);
+}
+
+.load-sketch svg {
+  display: block;
+  width: 100%;
+}
+
+.load-sketch figcaption {
+  font-size: .92rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.operations-flow {
+  margin: 2.5rem 0;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background: var(--paper-bright);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.operations-flow p {
+  max-width: 72ch;
+}
+
+.operations-flow ol {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+.operations-flow li {
+  position: relative;
+  padding: 1rem 1rem 0 0;
+  border-top: 2px solid var(--gold);
+  font-size: .93rem;
+}
+
+.operations-flow li::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rust);
+}
+
+.operations-flow strong, .operations-examples dt {
+  display: block;
+  color: var(--rust-dark);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.operations-examples {
+  grid-template-columns: 1fr 2fr;
+  align-items: start;
+}
+
+.operations-examples dd {
+  margin: .3rem 0 1.25rem;
+}
+
+.operations-tools {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+  margin-bottom: 1.5rem;
+  color: var(--ink-soft);
+}
+
+.operations-tools strong {
+  margin-right: .6rem;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .operations-intro, .operations-examples {
+    grid-template-columns: 1fr;
+    gap: .5rem;
+  }
+
+  .operations-flow ol {
+    display: block;
+  }
+
+  .operations-flow li {
+    border: 0;
+    border-left: 2px solid var(--gold);
+    padding: 0 0 1.25rem 1.25rem;
+  }
+
+  .operations-flow li:last-child {
+    padding-bottom: 0;
+  }
+
+  .operations-flow li::before {
+    top: .5rem;
+    left: -7px;
+  }
+}
+
 .site-section--home {
   padding-top: clamp(3.5rem, 8vw, 6.25rem);
 }
