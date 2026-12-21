@@ -478,6 +478,7 @@ class AdminNotificationTests(TestCase):
             email=email,
             phone_number=phone_number,
             user=user,
+            approved=True,
             sms_consent=True,
         )
         return user, person
@@ -538,6 +539,7 @@ class AdminNotificationTests(TestCase):
             email="nophone@example.com",
             phone_number=None,
             user=user,
+            approved=True,
             sms_consent=True,
         )
         results = _get_prayer_admin_persons()
@@ -552,10 +554,20 @@ class AdminNotificationTests(TestCase):
             first_name="Staff",
             last_name="Admin",
             phone_number="+15550000001",
+            approved=True,
             sms_consent=True,
         )
 
         self.assertIn(staff_person, _get_prayer_admin_persons())
+
+    def test_pending_staff_and_manager_cannot_receive_inbound_alerts(self):
+        user, person = self._make_admin_user("pending", "test@example.com", "+15550000003")
+        person.approved = False
+        person.save(update_fields=["approved"])
+        self.assertNotIn(person, _get_prayer_admin_persons())
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        self.assertNotIn(person, _get_prayer_admin_persons())
 
     def test_get_prayer_admin_persons_requires_consent_and_preference(self):
         _, no_consent = self._make_admin_user(

@@ -25,7 +25,7 @@ class SignUpForm(UserCreationForm):
         label="I consent to receive SMS text messages",
         help_text=(
             "By checking this box, you agree to receive text messages at the phone number provided. "
-            "Message and data rates may apply. You can opt out at any time by replying STOP."
+            "Prayer messages require admin approval. Message and data rates may apply. You can opt out at any time by replying STOP."
         ),
     )
 

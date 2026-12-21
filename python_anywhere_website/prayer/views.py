@@ -51,13 +51,7 @@ def _deliver_prayer_message(message, sent_by):
     for group in message.groups.prefetch_related("people"):
         recipient_ids.update(group.people.values_list("id", flat=True))
 
-    recipients = set(
-        Person.objects.filter(
-            id__in=recipient_ids,
-            sms_consent=True,
-            phone_number__isnull=False,
-        ).exclude(phone_number="")
-    )
+    recipients = set(Person.sms_recipients().filter(id__in=recipient_ids))
     result = {
         "eligible_count": len(recipients),
         "success_count": 0,
@@ -107,8 +101,8 @@ def _show_delivery_result(request, result):
     elif result["eligible_count"] == 0:
         messages.warning(
             request,
-            "The message was saved, but no selected recipients have both SMS "
-            "consent and a phone number.",
+            "The message was saved, but no selected recipients have approval, SMS "
+            "consent, and a phone number.",
         )
     elif result["failure_count"]:
         messages.warning(
@@ -195,7 +189,7 @@ def message_detail(request, id):
     message = get_object_or_404(PrayerMessage, id=id)
     prayer_groups = PrayerGroup.objects.all()
 
-    people = Person.objects.all().order_by("last_name", "first_name")
+    people = Person.objects.filter(approved=True).order_by("last_name", "first_name")
     sms_logs = SMSLog.objects.filter(message=message).select_related(
         "recipient", "sent_by"
     )
@@ -224,7 +218,7 @@ def message_detail(request, id):
             PrayerGroup.objects.filter(name__in=legacy_group_names)
         )
         message.groups.set(selected_groups)
-        direct_recipients = Person.objects.filter(id__in=direct_recipient_ids)
+        direct_recipients = people.filter(id__in=direct_recipient_ids)
         message.direct_recipients.set(direct_recipients)
 
         _show_delivery_result(
@@ -499,10 +493,7 @@ def permissions(request, id: int):
 
 
 def public_signup(request) -> render:
-    """
-    Public signup form for people to opt-in to receive SMS messages.
-    Does not require login - anyone can sign up.
-    """
+    """Request membership without granting permission to receive messages."""
     context = {
         "signup_form": PublicSignupForm(),
     }
@@ -515,20 +506,35 @@ def public_signup(request) -> render:
             )
         return render(request, "prayer/public_signup.html", context)
 
+    person = Person.objects.filter(user=request.user).first()
+    if person and person.sms_consent:
+        context["membership"] = person
+        return render(request, "prayer/public_signup.html", context)
+
     if request.method == "POST":
         form = PublicSignupForm(request.POST)
         if form.is_valid():
-            person = form.save(commit=False)
-            person.user = request.user
-            # Automatically set SMS consent to True for public signups
-            person.sms_consent = True
-            person.sms_consent_date = timezone.now()
-            person.save()
-            messages.success(
-                request,
-                "Thank you for signing up! You'll now receive prayer updates via SMS. "
-                "Reply STOP at any time to unsubscribe.",
+            # Account registration may already have created the linked contact.
+            # Never let a public request transfer approval to a different number.
+            person, created = Person.objects.get_or_create(
+                user=request.user,
+                defaults={
+                    **{key: form.cleaned_data[key] for key in form.Meta.fields},
+                    "sms_consent": True,
+                    "sms_consent_date": timezone.now(),
+                },
             )
+            if not created and not person.sms_consent:
+                if person.phone_number != form.cleaned_data["phone_number"]:
+                    form.add_error(
+                        "phone_number",
+                        "Please contact an admin to change your registered number.",
+                    )
+                    context["signup_form"] = form
+                    return render(request, "prayer/public_signup.html", context)
+                person.sms_consent = True
+                person.sms_consent_date = timezone.now()
+                person.save(update_fields=["sms_consent", "sms_consent_date"])
             # Redirect to prevent resubmission
             return redirect("prayer:public_signup")
         else:

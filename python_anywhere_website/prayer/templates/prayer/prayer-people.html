@@ -15,6 +15,7 @@
             <th scope="col">Name</th>
             <th scope="col">Phone</th>
             <th scope="col">Email Address</th>
+            <th scope="col">Approval</th>
             <th scope="col" aria-hidden="true"></th>
         </tr>
         </thead>
@@ -24,6 +25,11 @@
             <td>{{ person.first_name }} {{ person.last_name }}</td>
             <td>{{ person.phone_number }}</td>
             <td>{{ person.email }}</td>
+            <td>
+                {% if perms.prayer.change_person %}<a href="{% url 'admin:prayer_person_change' person.pk %}">{% endif %}
+                {{ person.approved|yesno:"Approved,Pending" }}
+                {% if perms.prayer.change_person %}</a>{% endif %}
+            </td>
             <td>
                 <a class="action-btn delete" role="button" href="{% url 'prayer:delete_person' person_id=person.id %}" aria-label="Delete {{ person.first_name }} {{ person.last_name }}">
                     Delete</a>

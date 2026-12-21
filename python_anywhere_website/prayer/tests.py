@@ -769,6 +769,7 @@ class TestPublicSignup(TestCase):
             "last_name": "Doe",
             "phone_number": "+12345678900",
             "email": "john@example.com",
+            "consent": "on",
         }
 
         response = self.client.post("/prayer/signup", data)
@@ -781,6 +782,40 @@ class TestPublicSignup(TestCase):
         self.assertEqual(person.phone_number, "+12345678900")
         self.assertTrue(person.sms_consent)
         self.assertIsNotNone(person.sms_consent_date)
+
+    def test_approval_cannot_be_submitted_or_transferred_by_applicant(self):
+        user = User.objects.create_user("applicant")
+        self.client.force_login(user)
+        data = {
+            "first_name": "Pat", "last_name": "Smith",
+            "phone_number": "+15555550001", "approved": "on", "consent": "on",
+        }
+        response = self.client.post("/prayer/signup", data, follow=True)
+        self.assertContains(response, "awaiting admin approval")
+        person = Person.objects.get(user=user)
+        self.assertFalse(person.approved)
+        self.assertNotIn(person, Person.sms_recipients())
+        person.approved = True
+        person.save(update_fields=["approved"])
+        self.client.post("/prayer/signup", {**data, "phone_number": "+15555550002"})
+        person.refresh_from_db()
+        self.assertEqual(person.phone_number, data["phone_number"])
+        self.assertIn(person, Person.sms_recipients())
+
+    def test_account_contact_still_needs_consent_and_approval(self):
+        user = User.objects.create_user("existing")
+        self.client.force_login(user)
+        data = {
+            "first_name": "Pat", "last_name": "Smith", "phone_number": "+15555550001",
+        }
+        person = Person.objects.create(user=user, **data)
+        self.client.post("/prayer/signup", data)
+        person.refresh_from_db()
+        self.assertFalse(person.sms_consent)
+        self.client.post("/prayer/signup", {**data, "consent": "on"})
+        person.refresh_from_db()
+        self.assertTrue(person.sms_consent)
+        self.assertFalse(person.approved)
 
     def test_public_signup_form_missing_required_fields(self):
         """Authenticated submissions with missing fields should not create Person."""
@@ -798,6 +833,7 @@ class TestPublicSignup(TestCase):
             "first_name": "Jane",
             "last_name": "",
             "phone_number": "+12345678901",
+            "consent": "on",
         }
 
         response = self.client.post("/prayer/signup", data)
@@ -843,6 +879,7 @@ class TestPublicSignup(TestCase):
             "first_name": "Jane",
             "last_name": "Smith",
             "phone_number": "+12345678901",
+            "consent": "on",
         }
 
         response = self.client.post("/prayer/signup", data)
@@ -1000,6 +1037,7 @@ class TestPrayerRegression(TestCase):
             first_name="Jane",
             last_name="Doe",
             phone_number="555-111-2222",
+            approved=True,
             sms_consent=True,
         )
 
@@ -1089,6 +1127,7 @@ class TestPersonUserAssociation(TestCase):
                 "last_name": "Smith",
                 "phone_number": "+12345678901",
                 "email": "signupassoc@example.com",
+                "consent": "on",
             },
         )
 
@@ -1237,6 +1276,7 @@ class TestSMSLogging(TestCase):
             first_name="Alice",
             last_name="Smith",
             phone_number="+10000000001",
+            approved=True,
             sms_consent=True,
         )
         # Person in group_a only
@@ -1244,6 +1284,7 @@ class TestSMSLogging(TestCase):
             first_name="Bob",
             last_name="Jones",
             phone_number="+10000000002",
+            approved=True,
             sms_consent=True,
         )
         # Person without consent
@@ -1251,6 +1292,7 @@ class TestSMSLogging(TestCase):
             first_name="Carol",
             last_name="White",
             phone_number="+10000000003",
+            approved=True,
             sms_consent=False,
         )
 
@@ -1262,6 +1304,38 @@ class TestSMSLogging(TestCase):
             subject="Test Subject",
             message="Hello, this is a test.",
         )
+
+    def test_revoked_approval_blocks_saved_direct_and_group_delivery(self):
+        from unittest.mock import patch
+        from prayer.views import _deliver_prayer_message
+
+        self.message.direct_recipients.add(self.person_both)
+        self.message.groups.add(self.group_b)
+        Person.objects.filter(pk=self.person_both.pk).update(approved=False)
+        with patch("prayer.views.SMSMessage") as sms:
+            result = _deliver_prayer_message(self.message, self.staff)
+            self.assertEqual(result["eligible_count"], 0)
+            sms.assert_not_called()
+
+    def test_pending_person_is_skipped_in_mixed_group_and_direct_post(self):
+        from unittest.mock import patch
+        from prayer.forms import NewMessageForm
+
+        pending = Person.objects.create(
+            first_name="Pending", last_name="Member",
+            phone_number="+15555550001", sms_consent=True,
+        )
+        self.group_b.people.add(pending)
+        self.assertNotIn(pending, NewMessageForm().fields["direct_recipients"].queryset)
+        self.client.force_login(self.staff)
+        with patch("prayer.views.SMSMessage") as sms:
+            sms.return_value.send.return_value = {self.person_both: (True, "")}
+            self.client.post(
+                reverse("prayer:message-detail", args=[self.message.pk]),
+                {"groups": [self.group_b.pk], "direct_recipients": [pending.pk]},
+            )
+            self.assertEqual(sms.call_args.kwargs["contacts"], {self.person_both})
+        self.assertNotIn(pending, self.message.direct_recipients.all())
 
     def test_smslog_created_on_send(self):
         """

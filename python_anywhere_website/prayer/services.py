@@ -83,7 +83,7 @@ def _is_twilio_control_message(body: str) -> bool:
 
 def _get_prayer_admin_persons() -> list[Person]:
     """
-    Return consented Person records linked to Prayer Managers or staff users.
+    Return approved, consented Person records linked to Prayer Managers or staff users.
 
     The explicit User-to-Person relationship is authoritative. Matching by name
     is limited to the one-time data migration that introduced this behavior.
@@ -92,14 +92,11 @@ def _get_prayer_admin_persons() -> list[Person]:
         Q(groups__name=PRAYER_MANAGER_GROUP) | Q(is_staff=True)
     ).distinct()
     return list(
-        Person.objects.filter(
+        Person.sms_recipients().filter(
             user__in=eligible_users,
-            sms_consent=True,
             notify_on_inbound_sms=True,
         )
         .select_related("user")
-        .exclude(phone_number__isnull=True)
-        .exclude(phone_number="")
         .distinct()
     )
 
@@ -129,7 +126,7 @@ def _notify_admins(message: InboundSmsMessage) -> None:
     message is received.
 
     Recipients are the union of the 'Prayer Manager' group and staff users.
-    Each recipient must have a linked Person record, a phone number, SMS
+    Each recipient must have an approved, linked Person record, a phone number, SMS
     consent, and inbound notifications enabled.
     """
     if _notification_cooldown_active(message):
