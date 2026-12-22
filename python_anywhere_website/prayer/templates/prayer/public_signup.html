@@ -6,14 +6,14 @@
     <div class="container my-5">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
-                <h1 class="mb-4">Join Our Prayer Group</h1>
+                <h1 class="mb-4">Request to Join Our Prayer Group</h1>
                 
                 <div class="form-messages mb-4">{% include 'messages.html' %}</div>
 
                 <div class="alert alert-info" role="alert">
                     <h5 class="alert-heading">SMS Prayer Updates</h5>
                     <p>
-                        Sign up to receive prayer requests and updates via text message. 
+                        An admin must approve your request before you can receive any prayer messages.
                         By submitting this form, you consent to receive SMS messages from our prayer group.
                     </p>
                     <hr>
@@ -34,33 +34,22 @@
 
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h3 class="card-title mb-4">Sign Up</h3>
-
-                        {% if user.is_authenticated %}
+                        {% if membership %}
+                            {% if membership.approved %}
+                                <p class="mb-0">Your request is approved and your SMS consent is on file.</p>
+                            {% else %}
+                                <p class="mb-0">Your request is awaiting admin approval. You won’t receive messages until it’s approved.</p>
+                            {% endif %}
+                        {% elif user.is_authenticated %}
                             <form action="#" method="POST">
                                 {% csrf_token %}
                                 {{ signup_form | crispy }}
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" id="consent_checkbox" required>
-                                    <label class="form-check-label" for="consent_checkbox">
-                                        I consent to receive SMS messages from the prayer group. I understand I can reply STOP to unsubscribe at any time, and that this consent is governed by the
-                                        <a href="{% url 'core_app:privacy_policy' %}">Privacy Policy</a>
-                                        and
-                                        <a href="{% url 'core_app:terms_of_service' %}">Terms and Conditions</a>.
-                                    </label>
-                                </div>
-                                <button type="submit" class="btn btn-primary btn-lg w-100">Sign Up for SMS Updates</button>
+                                <button type="submit" class="btn btn-primary btn-lg w-100">Request to Join</button>
                             </form>
                         {% else %}
                             <div class="opacity-50" aria-disabled="true">
                                 {{ signup_form | crispy }}
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" id="consent_checkbox" disabled>
-                                    <label class="form-check-label" for="consent_checkbox">
-                                        I consent to receive SMS messages from the prayer group.
-                                    </label>
-                                </div>
-                                <button type="button" class="btn btn-primary btn-lg w-100" disabled>Sign Up for SMS Updates</button>
+                                <button type="button" class="btn btn-primary btn-lg w-100" disabled>Request to Join</button>
                             </div>
                             <div class="alert alert-warning mt-3 mb-0" role="alert">
                                 Please <a href="{% url 'core_app:signup' %}">create an account</a> and <a href="{% url 'login' %}">log in</a> to submit this form.

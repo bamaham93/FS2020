@@ -30,7 +30,9 @@ class NewPersonForm(forms.ModelForm):
 
 
 class NewMessageForm(forms.ModelForm):
-    """ """
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["direct_recipients"].queryset = Person.objects.filter(approved=True)
 
     class Meta:
         model = PrayerMessage
@@ -63,7 +65,12 @@ class NewPrayerRequestForm(forms.ModelForm):
 
 
 class PublicSignupForm(forms.ModelForm):
-    """Form for public SMS signup without requiring login."""
+    """Request SMS updates for the signed-in user."""
+
+    consent = forms.BooleanField(
+        label="I consent to receive SMS messages from the prayer group.",
+        help_text="Reply STOP at any time to unsubscribe.",
+    )
 
     class Meta:
         model = Person
@@ -74,7 +81,7 @@ class PublicSignupForm(forms.ModelForm):
             "email",
         ]
         help_texts = {
-            "phone_number": "We'll send prayer updates to this number. Standard messaging rates may apply.",
+            "phone_number": "After admin approval, updates can go to this number. Standard messaging rates may apply.",
             "email": "Optional - for account recovery purposes only.",
         }
         labels = {

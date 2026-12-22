@@ -89,10 +89,13 @@ class PersonAdmin(admin.ModelAdmin):
         "user",
         "phone_number",
         "email",
+        "approved",
         "sms_consent",
         "notify_on_inbound_sms",
         "suggested_user",
     )
+    list_filter = ("approved", "sms_consent")
+    list_editable = ("approved",)
     list_select_related = ("user",)
     search_fields = (
         "first_name",
@@ -111,6 +114,7 @@ class PersonAdmin(admin.ModelAdmin):
         "suggested_user_match",
         ("first_name", "last_name"),
         ("phone_number", "email"),
+        "approved",
         ("sms_consent", "sms_consent_date"),
         "notify_on_inbound_sms",
     )

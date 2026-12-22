@@ -28,6 +28,10 @@ class Person(models.Model):
     last_name = models.CharField(max_length=50)
     phone_number = models.CharField(max_length=50, null=True, blank=True)
     email = models.EmailField(null=True, blank=True)
+    approved = models.BooleanField(
+        default=False,
+        help_text="Admin approval is required for all Prayer messages. SMS consent is separate.",
+    )
     sms_consent = models.BooleanField(
         default=False, help_text="User has consented to receive SMS messages"
     )
@@ -38,6 +42,13 @@ class Person(models.Model):
         default=True,
         help_text="Send an SMS alert when a new inbound Prayer message arrives.",
     )
+
+    @classmethod
+    def sms_recipients(cls):
+        """Check current eligibility even for saved drafts and existing groups."""
+        return cls.objects.filter(
+            approved=True, sms_consent=True, phone_number__isnull=False
+        ).exclude(phone_number="")
 
     def __str__(self):
         """ """
