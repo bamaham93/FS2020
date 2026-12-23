@@ -1,22 +1,52 @@
 name: Partial Panel store
 
+# Tests each version of the code once, the same way as django.yml.
+
 on:
   push:
     branches: [master]
-    paths: ["partial_panel/**", ".github/workflows/partial_panel.yml"]
+    paths:
+      - "partial_panel/**"
+      - ".github/workflows/partial_panel.yml"
+      - ".github/scripts/untested-versions.sh"
   pull_request:
     branches: [master]
-    paths: ["partial_panel/**", ".github/workflows/partial_panel.yml"]
+    paths:
+      - "partial_panel/**"
+      - ".github/workflows/partial_panel.yml"
+      - ".github/scripts/untested-versions.sh"
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: partial-panel-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  check:
+    name: Find untested versions
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.find.outputs.tree }}
+      versions: ${{ steps.find.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for earlier passes of this exact code
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/untested-versions.sh store 3.12 3.13
+
   test:
+    needs: check
+    if: ${{ needs.check.outputs.versions != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ${{ fromJSON(needs.check.outputs.versions) }}
     defaults:
       run:
         working-directory: partial_panel
@@ -31,3 +61,12 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
+      - name: Record that this code passed
+        run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/tested-tree.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-tree-store-${{ matrix.python-version }}-${{ needs.check.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

@@ -98,3 +98,12 @@ For rules regarding AI, see AI_Rules.md.
 
 # CI/CD
 This app is deployed using a CI/CD workflow, dependant on tests passing. As such, tests are very important to this web app.
+
+Each version of the code is tested once. A passing test job records exactly which
+code it tested, so merging an up-to-date pull request deploys without repeating
+its tests. If `master` changed in the meantime, the combined code is new and is
+tested first. Records last 30 days.
+
+Deploys start when Django CI passes on `master`. To test everything again, run
+Django CI by hand from the Actions tab. Deploying by hand needs a passing Django
+CI run on `master` for that commit, unless the emergency box is ticked.

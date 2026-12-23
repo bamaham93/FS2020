@@ -1,42 +1,57 @@
 name: Django CD - PythonAnywhere Deploy
 
+# Runs by itself once Django CI has passed for a push to master. The tests are
+# not repeated here. A manual run checks that Django CI passed for that commit.
+
 on:
-  push:
+  workflow_run:
+    workflows: ["Django CI"]
+    types: [completed]
     branches: ["master"]
   workflow_dispatch:
+    inputs:
+      skip_ci_check:
+        description: "Deploy even if Django CI has not passed (emergencies only)"
+        type: boolean
+        default: false
 
+permissions:
+  contents: read
+  actions: read
+
+# Never stop a deploy halfway through; a newer one waits its turn.
 concurrency:
   group: deploy-pythonanywhere
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      # If your tests need env vars, add them here under env:
-      - name: Run Django tests
-        run: |
-          python python_anywhere_website/manage.py test -v 2
-
   deploy:
-    needs: tests
+    # The event must be a push: a pull request from a fork whose own branch is
+    # called master also matches the branch filter above.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master')
     runs-on: ubuntu-latest
+    env:
+      # For workflow_run, github.sha is the newest commit on master, which may
+      # not be the one that was tested.
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
     steps:
+      - name: Check that Django CI passed for this commit
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_ci_check }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/django.yml/runs?head_sha=$TARGET_SHA&status=success" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | length')
+          if [ "$passed" = "0" ]; then
+            echo "::error::Django CI has not passed for $TARGET_SHA. Run it first."
+            exit 1
+          fi
+
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.1.0
         with:
@@ -48,6 +63,16 @@ jobs:
             cd /home/Bamaham93/FS2020
             PY=/home/Bamaham93/.virtualenvs/hbc-env/bin/python
             $PY --version
+            git fetch origin
+
+            # Deploys start in the order their tests finish, so an older commit
+            # can arrive after a newer one. Leave the newer one in place.
+            if [ "${{ github.event_name }}" = "workflow_run" ] &&
+               [ "$(git rev-parse HEAD)" != "${{ env.TARGET_SHA }}" ] &&
+               git merge-base --is-ancestor ${{ env.TARGET_SHA }} HEAD; then
+              echo "A newer commit is already deployed; nothing to do."
+              exit 0
+            fi
 
             # Back up the database first. Keeps the newest five copies.
             mkdir -p -m 700 /home/Bamaham93/backups
@@ -64,13 +89,12 @@ jobs:
 
             # Install packages before switching code, so a failed install leaves
             # the running site as it was.
-            git fetch origin
-            git show ${{ github.sha }}:requirements.txt > /tmp/fs2020-requirements.txt
+            git show ${{ env.TARGET_SHA }}:requirements.txt > /tmp/fs2020-requirements.txt
             $PY -m pip install -q --no-cache-dir -r /tmp/fs2020-requirements.txt
 
             chmod 755 deploy_pythonanywhere.sh
             sed -i 's/\r$//' deploy_pythonanywhere.sh || true
-            bash ./deploy_pythonanywhere.sh ${{ github.sha }}
+            bash ./deploy_pythonanywhere.sh ${{ env.TARGET_SHA }}
             $PY python_anywhere_website/manage.py load_kits --if-empty
 
       - name: Reload PythonAnywhere webapp

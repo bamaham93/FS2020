@@ -1,19 +1,53 @@
 name: Django CI
 
+# Each version of the code is tested once. A passing job records the exact code
+# it tested, and later runs skip whatever has already passed; see
+# .github/scripts/untested-versions.sh. A run that skips its tests still
+# succeeds, so the deploy that waits for this workflow goes ahead.
+#
+# Running this workflow by hand always runs every test.
+
 on:
   push:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A new push to a pull request cancels that pull request's older run. Runs on
+# master are never cancelled, because deploys wait for them.
+concurrency:
+  group: django-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  check:
+    name: Find untested versions
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.find.outputs.tree }}
+      versions: ${{ steps.find.outputs.versions }}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Look for earlier passes of this exact code
+      id: find
+      env:
+        GH_TOKEN: ${{ github.token }}
+      # 3.13 is the version deploys have always been tested on.
+      run: .github/scripts/untested-versions.sh site 3.10 3.11 3.12 3.13
 
+  build:
+    needs: check
+    if: ${{ needs.check.outputs.versions != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       max-parallel: 4
       matrix:
-        python-version: ["3.10.x", "3.11.x", "3.12.x"]
+        python-version: ${{ fromJSON(needs.check.outputs.versions) }}
 
     steps:
     - uses: actions/checkout@v4
@@ -28,3 +62,12 @@ jobs:
     - name: Run Tests
       run: |
         python python_anywhere_website/manage.py test
+    - name: Record that this code passed
+      run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/tested-tree.txt"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: tested-tree-site-${{ matrix.python-version }}-${{ needs.check.outputs.tree }}
+        path: ${{ runner.temp }}/tested-tree.txt
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 30
