@@ -4,6 +4,8 @@ from django.views.generic import ListView
 from oscar.apps.catalogue.views import ProductDetailView as OscarProductDetailView
 from oscar.core.loading import get_model
 
+from .models import KIT_PART
+
 Category = get_model("catalogue", "Category")
 Product = get_model("catalogue", "Product")
 
@@ -29,6 +31,7 @@ class CatalogueView(ListView):
         return (
             Product.objects.browsable()
             .filter(is_public=True)
+            .exclude(product_class__slug=KIT_PART)
             .prefetch_related("children__stockrecords", "stockrecords")
             .order_by("title")
         )

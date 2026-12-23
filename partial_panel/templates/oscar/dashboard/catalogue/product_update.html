@@ -1,0 +1,46 @@
+{% extends "oscar/dashboard/catalogue/product_update.html" %}
+
+{% block tabs %}
+    {% if product_class.slug == "kit-part" %}
+        <li class="nav-item"><a class="nav-link active" href="#product_details" data-toggle="tab">Product details</a></li>
+        <li class="nav-item"><a class="nav-link" href="#kit_parts" data-toggle="tab">Kits using this part</a></li>
+        <li class="nav-item"><a class="nav-link" href="#product_images" data-toggle="tab">Images</a></li>
+    {% else %}
+        {{ block.super }}
+        {% if not parent %}
+            <li class="nav-item"><a class="nav-link" href="#kit_parts" data-toggle="tab">What's in this kit</a></li>
+        {% endif %}
+    {% endif %}
+{% endblock tabs %}
+
+{% block recommended_products %}
+    {{ block.super }}
+    <div class="tab-pane" id="kit_parts">
+        {% if product_class.slug == "kit-part" %}
+            <div class="table-header"><h3>Kits using this part</h3></div>
+            <div class="card card-body">
+                <ul class="mb-0">
+                    {% for kit in product.used_in.all %}
+                        <li><a href="{% url 'dashboard:catalogue-product' pk=kit.pk %}">{{ kit.get_title }}</a></li>
+                    {% empty %}
+                        <li>None yet. Open a kit and tick this part under "What's in this kit".</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% elif form.parts %}
+            <div class="table-header"><h3>What's in this kit</h3></div>
+            <div class="card card-body">
+                <p>Tick everything that comes with this kit. Customers see the list on its page.</p>
+                {{ form.parts.errors }}
+                {% for option in form.parts %}
+                    <div class="form-check">
+                        {{ option.tag }}
+                        <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
+                    </div>
+                {% empty %}
+                    <p>No parts yet. Go to Products and create one with the "Kit part" type.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock recommended_products %}

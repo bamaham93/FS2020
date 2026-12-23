@@ -32,7 +32,19 @@
     </form>
     {% endif %}
 
-    <h2>{% if not product.is_on_sale %}What you'll get{% else %}What you get{% endif %}</h2>
+    {% with parts=product.kit_parts %}
+        {% if parts %}
+            <h2>What's in this kit</h2>
+            <ul class="kit-parts">
+                {% for part in parts %}
+                    <li><strong>{{ part.title }}</strong>{% if part.description %}<br>{{ part.description|striptags }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+            <h2>Also included</h2>
+        {% else %}
+            <h2>What's included</h2>
+        {% endif %}
+    {% endwith %}
     <ul>
         <li>VacuumSystem, the software that runs on each display</li>
         <li>VacuumGauge, the Windows program that connects your simulator</li>

@@ -22,3 +22,4 @@ body { background: var(--paper); color: var(--ink); }
 .store-footer { padding-block: 2rem; color: var(--muted); font-size: .9rem; }
 .header .h1 small { display: block; font-size: 1rem; color: var(--muted); }
 .kit-soon { color: var(--accent); font-weight: 600; }
+.kit-parts li { margin-bottom: .5rem; }
