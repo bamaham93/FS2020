@@ -3,7 +3,8 @@ beautifulsoup4==4.12.3
 certifi==2024.2.2
 charset-normalizer==3.3.2
 crispy-bootstrap5==2024.2
-Django==5.0.4
+Django==5.2.20
+django-oscar[sorl-thumbnail]==4.2.1
 django-crispy-forms==2.1
 idna==3.7
 pillow==12.1.0

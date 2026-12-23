@@ -43,3 +43,6 @@ sms_logfile.txt
 partial_panel/uploads/
 partial_panel/staticfiles/
 partial_panel/.venv/
+
+# This machine's Django secret key
+.secret_key*

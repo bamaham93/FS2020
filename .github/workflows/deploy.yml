@@ -3,10 +3,6 @@ name: Django CD - PythonAnywhere Deploy
 on:
   push:
     branches: ["master"]
-    # The store is a separate project and is not hosted with this site.
-    paths-ignore:
-      - "partial_panel/**"
-      - ".github/workflows/partial_panel.yml"
   workflow_dispatch:
 
 concurrency:
@@ -48,10 +44,34 @@ jobs:
           username: ${{ secrets.PA_USERNAME }}
           key: ${{ secrets.PA_SSH_KEY }}
           script: |
+            set -e
             cd /home/Bamaham93/FS2020
+            PY=/home/Bamaham93/.virtualenvs/hbc-env/bin/python
+            $PY --version
+
+            # Back up the database first. Keeps the newest five copies.
+            mkdir -p -m 700 /home/Bamaham93/backups
+            $PY python_anywhere_website/manage.py shell -c "
+            import sqlite3, time
+            from django.conf import settings
+            source = sqlite3.connect(str(settings.DATABASES['default']['NAME']))
+            copy = sqlite3.connect(time.strftime('/home/Bamaham93/backups/fs2020-%Y%m%d-%H%M%S.sqlite3'))
+            source.backup(copy)
+            assert copy.execute('pragma integrity_check').fetchone()[0] == 'ok'
+            print('Database backed up')
+            "
+            ls -t /home/Bamaham93/backups/fs2020-*.sqlite3 | tail -n +6 | xargs -r rm --
+
+            # Install packages before switching code, so a failed install leaves
+            # the running site as it was.
+            git fetch origin
+            git show ${{ github.sha }}:requirements.txt > /tmp/fs2020-requirements.txt
+            $PY -m pip install -q --no-cache-dir -r /tmp/fs2020-requirements.txt
+
             chmod 755 deploy_pythonanywhere.sh
             sed -i 's/\r$//' deploy_pythonanywhere.sh || true
             bash ./deploy_pythonanywhere.sh ${{ github.sha }}
+            $PY python_anywhere_website/manage.py load_kits --if-empty
 
       - name: Reload PythonAnywhere webapp
         env:

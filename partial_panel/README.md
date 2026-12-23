@@ -4,7 +4,8 @@ The shop and the books for Partial Panel. It uses Django-Oscar for the catalogue
 and orders, and Django-Ledger for bookkeeping.
 
 This is a separate project from the personal site next door. It has its own
-settings, database, logins and requirements. Nothing here is hosted yet.
+settings, database, logins and requirements. The personal site also runs the
+code in `shop/` at `/store/`; the rest of this project is not hosted yet.
 
 ## Run it locally
 
@@ -61,8 +62,8 @@ untick "Coming soon".
 To add one by hand, open the dashboard, choose Catalog > Products, pick
 "Software kit" and select New Product. Give it a title and at least one category.
 
-This database is only on your computer. The live Store tab shows the list in
-`python_anywhere_website/main_app/store_listings.py` until the store is hosted.
+This database is only on your computer. Change the live store at
+`https://www.jacob-mcgowin.us/store/dashboard/`.
 
 ## Checkout is closed
 
@@ -88,5 +89,3 @@ keys, passwords, customer records and any database.
 | `PARTIAL_PANEL_CSRF_TRUSTED_ORIGINS` | Same, starting with `https://` |
 | `PARTIAL_PANEL_DB_PATH` | Database file, if not in this folder |
 | `PARTIAL_PANEL_EMAIL_BACKEND`, `PARTIAL_PANEL_FROM_EMAIL` | Outgoing email |
-
-On the personal site, set `PARTIAL_PANEL_STORE_URL` to send the Store tab here.
