@@ -3,6 +3,10 @@ name: Django CD - PythonAnywhere Deploy
 on:
   push:
     branches: ["master"]
+    # The store is a separate project and is not hosted with this site.
+    paths-ignore:
+      - "partial_panel/**"
+      - ".github/workflows/partial_panel.yml"
   workflow_dispatch:
 
 concurrency:

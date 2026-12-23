@@ -51,6 +51,13 @@ A portfolio gallery for displaying my photos and photo essays with flexible arti
 
 Displays the current status and location for each of the aircraft in my personal MSFS2020 fleet.
 
+# Partial Panel store
+
+`partial_panel/` holds the store for Partial Panel flight sim kits. It is a
+separate Django project with its own database, logins and requirements, and is
+not deployed with this site. The Store tab opens a holding page at `/store/`
+until `PARTIAL_PANEL_STORE_URL` is set. See `partial_panel/README.md`.
+
 # Bible Data
 
 Bible text is imported from the bundled XML file in the repository into the

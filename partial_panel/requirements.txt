@@ -1,0 +1,5 @@
+# Partial Panel store only. The personal site uses the requirements.txt at the
+# repository root. Pin exact versions: django-ledger is still before 1.0.
+Django==5.2.20
+django-ledger==0.9.4
+django-oscar[sorl-thumbnail]==4.2.1

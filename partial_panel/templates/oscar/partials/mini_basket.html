@@ -1,0 +1,3 @@
+<div class="col-sm-auto store-basket">
+    <a href="{% url 'basket:summary' %}">Cart ({{ request.basket.num_items|default:0 }})</a>
+</div>
