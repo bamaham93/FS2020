@@ -195,6 +195,10 @@ LOGIN_URL = "login"
 LOGOUT_REDIRECT_URL = "core_app:index"
 LOGIN_REDIRECT_URL = "core_app:index"
 
+# Address of the Partial Panel store once it is hosted. Until then the Store tab
+# opens a holding page. Can also be set in local_settings.py.
+PARTIAL_PANEL_STORE_URL = os.environ.get("PARTIAL_PANEL_STORE_URL", "")
+
 
 # Optional: allow a server-only `local_settings.py` to override any settings
 # (including `DATABASES`) without using environment variables. Create

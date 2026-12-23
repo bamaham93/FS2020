@@ -1,0 +1,24 @@
+{% extends "oscar/layout.html" %}
+
+{% block title %}{% block page_title %}Flight sim kits{% endblock %} | {{ shop_name }}{% endblock %}
+{% block headertext %}{% block page_heading %}Flight sim kits{% endblock %}{% endblock %}
+
+{% block content %}
+    <p class="store-lede">Software, settings and instructions for building an instrument panel from small touch displays. You buy the displays directly from the maker.</p>
+    {% if products %}
+        <div class="kit-grid">
+            {% for product in products %}
+                {% include "oscar/catalogue/partials/product.html" %}
+            {% endfor %}
+        </div>
+        {% if is_paginated %}
+            <nav class="store-pages" aria-label="Pages">
+                {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+                <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+                {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>Nothing here yet. Each kit appears once it has been tested.</p>
+    {% endif %}
+{% endblock %}

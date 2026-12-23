@@ -1,0 +1,38 @@
+{% extends "oscar/layout.html" %}
+{% load currency_filters %}
+
+{% block title %}{{ product.get_title }} | {{ shop_name }}{% endblock %}
+{% block description %}{{ product.description|striptags }}{% endblock %}
+{% block headertext %}{{ product.get_title }}{% endblock %}
+
+{% block content %}
+    <p class="store-lede">{{ product.description|striptags }}</p>
+
+    <form class="kit-form" action="{% url 'basket:add' pk=product.pk %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="quantity" value="1">
+        {% if product.is_parent %}
+            <fieldset>
+                <legend>How many displays?</legend>
+                {% for choice in product.display_choices %}
+                    <label class="kit-choice">
+                        <input type="radio" name="child_id" value="{{ choice.product.pk }}" {% if forloop.first %}checked{% endif %}>
+                        <span>{{ choice.displays }} display{{ choice.displays|pluralize }}</span>
+                        <strong>{{ choice.price|currency:"USD" }}</strong>
+                    </label>
+                {% endfor %}
+            </fieldset>
+        {% else %}
+            <p class="kit-card__price">{{ product.starting_price|currency:"USD" }}</p>
+        {% endif %}
+        <button class="btn btn-primary" type="submit">Add to cart</button>
+    </form>
+
+    <h2>What you get</h2>
+    <ul>
+        <li>VacuumSystem, the software that runs on each display</li>
+        <li>VacuumGauge, the Windows program that connects your simulator</li>
+        <li>Settings, setup instructions and printable bezel files</li>
+    </ul>
+    <p>Displays are not included.</p>
+{% endblock %}

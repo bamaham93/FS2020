@@ -38,3 +38,7 @@ Thumbs.db
 sms_logfile.txt
 
 # End of file
+
+# Partial Panel store: local output
+partial_panel/uploads/
+partial_panel/staticfiles/

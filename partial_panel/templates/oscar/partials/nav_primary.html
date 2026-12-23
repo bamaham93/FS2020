@@ -1,0 +1,12 @@
+{% load category_tags %}
+<nav class="store-nav" aria-label="Store">
+    <a href="{% url 'catalogue:index' %}">All kits</a>
+    {% category_tree depth=2 as groups %}
+    {% for group in groups %}
+        {% if group.has_children %}
+            <span class="store-nav__group">{{ group.name }}</span>
+        {% else %}
+            <a href="{{ group.get_absolute_url }}">{{ group.name }}</a>
+        {% endif %}
+    {% endfor %}
+</nav>

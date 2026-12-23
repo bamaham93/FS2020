@@ -1,0 +1,9 @@
+{% extends "oscar/layout.html" %}
+{% load static %}
+
+{% block favicon %}{% endblock %}
+
+{% block styles %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'store/store.css' %}">
+{% endblock %}
