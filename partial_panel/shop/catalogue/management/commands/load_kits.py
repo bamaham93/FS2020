@@ -3,7 +3,15 @@ from django.db import transaction
 from oscar.apps.catalogue.categories import create_from_breadcrumbs
 from oscar.core.loading import get_model
 
-from shop.catalogue.kits import AIRCRAFT, EXTRA_DISPLAY_PRICE, KIT_PRICES, STYLES
+from shop.catalogue.kits import (
+    AIRCRAFT,
+    EXTRA_DISPLAY_PRICE,
+    KIT_PRICES,
+    PARTS,
+    STYLE_PARTS,
+    STYLES,
+)
+from shop.catalogue.models import KIT_PART
 
 Partner = get_model("partner", "Partner")
 Product = get_model("catalogue", "Product")
@@ -41,9 +49,12 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         if options["if_empty"] and Product.objects.exists():
-            self.stdout.write("Products already exist; nothing loaded.")
-            return
+            self.stdout.write("Products already exist; kits left alone.")
+        else:
+            self.load_kits(options)
+        self.load_parts()
 
+    def load_kits(self, options):
         unknown = set(options["open"]) - set(AIRCRAFT)
         if unknown:
             raise CommandError(
@@ -68,16 +79,45 @@ class Command(BaseCommand):
                 self.load_kit(aircraft, style, on_sale=aircraft in opened)
         self.load_extra_display(on_sale=bool(opened))
 
-        listed = Product.objects.browsable()
+        listed = Product.objects.browsable().filter(is_public=True)
         on_sale = listed.filter(coming_soon=False).count()
         self.stdout.write(
             self.style.SUCCESS(f"{listed.count()} products listed; {on_sale} on sale.")
         )
 
-    def product_class(self, name):
+    def load_parts(self):
+        """Create the starter parts and fill the kits, the first time only."""
+        if ProductClass.objects.filter(slug=KIT_PART).exists():
+            return
+        part_class = self.product_class("Kit part", slug=KIT_PART)
+        parts = {
+            key: Product.objects.create(
+                structure=Product.STANDALONE,
+                product_class=part_class,
+                upc=upc,
+                title=title,
+                description=description,
+            )
+            for key, (upc, title, description) in PARTS.items()
+        }
+        filled = 0
+        for code in AIRCRAFT.values():
+            for style, keys in STYLE_PARTS.items():
+                kit = Product.objects.filter(
+                    upc=f"{code}-{STYLES[style]['code']}"
+                ).first()
+                if kit:
+                    kit.parts.set(parts[key] for key in keys)
+                    filled += 1
+        self.stdout.write(
+            self.style.SUCCESS(f"{len(parts)} parts created; {filled} kits filled.")
+        )
+
+    def product_class(self, name, **fields):
         # Software: nothing to ship and nothing to run out of.
         return ProductClass.objects.get_or_create(
-            name=name, defaults={"requires_shipping": False, "track_stock": False}
+            name=name,
+            defaults={"requires_shipping": False, "track_stock": False, **fields},
         )[0]
 
     def load_kit(self, aircraft, style, on_sale):

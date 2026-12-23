@@ -65,6 +65,17 @@ To add one by hand, open the dashboard, choose Catalog > Products, pick
 This database is only on your computer. Change the live store at
 `https://www.jacob-mcgowin.us/store/dashboard/`.
 
+## What goes in a kit
+
+Customers buy a kit. You build it from parts they never see on their own.
+
+1. Create each part once: Catalog > Products, pick "Kit part", New Product. It
+   needs only a title and a description.
+2. Open a kit, choose "What's in this kit" and tick its parts.
+
+The kit's page lists them. A part cannot be deleted while a kit uses it. The
+first `load_kits` creates starter parts and never changes your choices after that.
+
 ## Checkout is closed
 
 Oscar accepts orders without payment unless a project adds it. Checkout stays

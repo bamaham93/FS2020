@@ -10,7 +10,7 @@ class BasketAddView(OscarBasketAddView):
         product = get_object_or_404(self.product_model, pk=kwargs["pk"])
         if product.is_child:
             product = product.parent
-        if product.coming_soon:
+        if product.coming_soon or product.is_part:
             raise Http404
         if not product.is_public and not request.user.is_staff:
             raise Http404

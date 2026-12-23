@@ -1,12 +1,40 @@
 from django.db import models
 from oscar.apps.catalogue.abstract_models import AbstractProduct
 
+# Slug of the product type for items that only exist inside kits.
+KIT_PART = "kit-part"
+
 
 class Product(AbstractProduct):
     coming_soon = models.BooleanField(
         default=True,
         help_text="List it without a price or an add-to-cart button.",
     )
+
+    parts = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        related_name="used_in",
+        limit_choices_to={"product_class__slug": KIT_PART},
+        verbose_name="What's in this kit",
+        help_text="Customers see these listed on the kit's page.",
+    )
+
+    @property
+    def is_part(self):
+        """True for an item customers only ever see inside a kit."""
+        return bool(self.product_class) and self.product_class.slug == KIT_PART
+
+    @property
+    def kit_parts(self):
+        """What the customer gets, in the order the parts were created."""
+        return self.parts.order_by("pk")
+
+    def save(self, *args, **kwargs):
+        if self.is_part:
+            self.is_public = False
+        super().save(*args, **kwargs)
 
     @property
     def starting_price(self):
