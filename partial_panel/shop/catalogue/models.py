@@ -84,3 +84,6 @@ class Product(AbstractProduct):
                 }
             )
         return sorted(choices, key=lambda choice: choice["displays"] or float("inf"))
+
+
+from oscar.apps.catalogue.models import *  # noqa: E402,F401,F403
