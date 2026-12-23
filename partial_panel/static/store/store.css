@@ -21,3 +21,4 @@ body { background: var(--paper); color: var(--ink); }
 .store-notice { padding: .75rem 1rem; background: #fff; border-left: 3px solid var(--accent); }
 .store-footer { padding-block: 2rem; color: var(--muted); font-size: .9rem; }
 .header .h1 small { display: block; font-size: 1rem; color: var(--muted); }
+.kit-soon { color: var(--accent); font-weight: 600; }

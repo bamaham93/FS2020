@@ -8,6 +8,10 @@ class BasketAddView(OscarBasketAddView):
     def post(self, request, *args, **kwargs):
         # Oscar lets a hidden product be added by anyone who guesses its number.
         product = get_object_or_404(self.product_model, pk=kwargs["pk"])
+        if product.is_child:
+            product = product.parent
+        if product.coming_soon:
+            raise Http404
         if not product.is_public and not request.user.is_staff:
             raise Http404
         return super().post(request, *args, **kwargs)

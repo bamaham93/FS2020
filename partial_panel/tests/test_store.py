@@ -17,21 +17,47 @@ def load_kits(**options):
 
 
 class LoadKitsTests(TestCase):
-    def test_new_kits_are_hidden(self):
+    def test_new_kits_are_listed_as_coming_soon(self):
         load_kits()
         self.assertEqual(Product.objects.filter(structure="parent").count(), 8)
         self.assertEqual(Product.objects.filter(structure="child").count(), 24)
-        self.assertFalse(Product.objects.browsable().filter(is_public=True).exists())
-        self.assertContains(self.client.get("/", follow=True), "Nothing here yet")
+        page = self.client.get("/", follow=True)
+        self.assertContains(page, "Coming soon", count=9)
+        self.assertNotContains(page, "$39")
+
+    def test_coming_soon_kit_cannot_be_bought(self):
+        load_kits()
+        kit = Product.objects.get(upc="C172S-MIXED")
+        page = self.client.get(kit.get_absolute_url())
+        self.assertContains(page, "Coming soon")
+        self.assertNotContains(page, "Add to cart")
+        self.assertNotContains(page, "$39")
+        choice = kit.children.first()
+        for product in (kit, choice, Product.objects.get(upc="ADD-DISPLAY")):
+            with self.subTest(product=product.title):
+                response = self.client.post(
+                    reverse("basket:add", kwargs={"pk": product.pk}),
+                    {"child_id": choice.pk, "quantity": 1},
+                )
+                self.assertEqual(response.status_code, 404)
+
+    def test_product_without_a_price_stays_coming_soon(self):
+        load_kits(open_all=True)
+        extra = Product.objects.get(upc="ADD-DISPLAY")
+        extra.stockrecords.all().delete()
+        page = self.client.get(extra.get_absolute_url())
+        self.assertContains(page, "Coming soon")
+        self.assertNotContains(page, "Add to cart")
 
     def test_one_aircraft_can_open_alone(self):
-        load_kits(show=["Cessna 172S"])
-        page = self.client.get(reverse("catalogue:index"))
-        self.assertContains(page, "Cessna 172S: Classic")
-        self.assertNotContains(page, "Piper PA-28: Classic")
+        load_kits(open=["Cessna 172S"])
+        cessna = Product.objects.get(upc="C172S-CLASSIC")
+        piper = Product.objects.get(upc="PA28-CLASSIC")
+        self.assertContains(self.client.get(cessna.get_absolute_url()), "Add to cart")
+        self.assertContains(self.client.get(piper.get_absolute_url()), "Coming soon")
 
     def test_running_again_changes_nothing_but_prices(self):
-        load_kits(show_all=True)
+        load_kits(open_all=True)
         before = Product.objects.count()
         kit = Product.objects.get(upc="C172S-CLASSIC")
         kit.title = "Edited in the dashboard"
@@ -40,17 +66,17 @@ class LoadKitsTests(TestCase):
         kit.refresh_from_db()
         self.assertEqual(Product.objects.count(), before)
         self.assertEqual(kit.title, "Edited in the dashboard")
-        self.assertTrue(kit.is_public)
+        self.assertFalse(kit.coming_soon)
 
     def test_unknown_aircraft_is_refused(self):
         with self.assertRaises(CommandError):
-            load_kits(show=["Boeing 747"])
+            load_kits(open=["Boeing 747"])
 
 
 class StorePagesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        load_kits(show_all=True)
+        load_kits(open_all=True)
         cls.kit = Product.objects.get(upc="C172S-MIXED")
 
     def test_every_category_lists_its_kits(self):
@@ -96,7 +122,7 @@ class StorePagesTests(TestCase):
 class BasketAndCheckoutTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        load_kits(show_all=True)
+        load_kits(open_all=True)
         cls.kit = Product.objects.get(upc="C172S-MIXED")
 
     def add_three_displays(self):
@@ -140,6 +166,65 @@ class BasketAndCheckoutTests(TestCase):
                     )
                     self.assertRedirects(page, reverse("basket:summary"))
         self.assertFalse(Order.objects.exists())
+
+
+class DashboardTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        load_kits()
+        cls.kit = Product.objects.get(upc="C172S-CLASSIC")
+
+    def setUp(self):
+        self.client.force_login(
+            get_user_model().objects.create_superuser("owner", password="x")
+        )
+
+    def save(self, product, **changes):
+        """Submit the product editor as a browser would, with some changes."""
+        url = reverse("dashboard:catalogue-product", kwargs={"pk": product.pk})
+        page = self.client.get(url)
+        data = {}
+        forms = [page.context["form"]]
+        for name in ("category", "image", "recommended", "stockrecord"):
+            formset = page.context[f"{name}_formset"]
+            # Leave the blank "add another" rows blank.
+            forms += [form for form in formset.forms if form.instance.pk]
+            data[f"{formset.prefix}-TOTAL_FORMS"] = formset.initial_form_count()
+            data[f"{formset.prefix}-INITIAL_FORMS"] = formset.initial_form_count()
+        for form in forms:
+            for field in form:
+                value = field.value()
+                if value is not None and value is not False:
+                    data[field.html_name] = value
+        data.update(changes)
+        data = {key: value for key, value in data.items() if value is not None}
+        return self.client.post(url, data)
+
+    def test_product_editor_shows_the_coming_soon_checkbox(self):
+        page = self.client.get(
+            reverse("dashboard:catalogue-product", kwargs={"pk": self.kit.pk})
+        )
+        self.assertContains(page, 'id="id_coming_soon"')
+
+    def test_product_editor_can_put_a_kit_on_sale_and_rename_it(self):
+        self.save(self.kit, title="Skyhawk Classic", coming_soon=None)
+        self.kit.refresh_from_db()
+        self.assertEqual(self.kit.title, "Skyhawk Classic")
+        self.assertFalse(self.kit.coming_soon)
+
+    def test_saving_without_changes_keeps_coming_soon(self):
+        self.assertEqual(self.save(self.kit).status_code, 302)
+        self.kit.refresh_from_db()
+        self.assertTrue(self.kit.coming_soon)
+
+    def test_display_count_has_no_coming_soon_setting(self):
+        page = self.client.get(
+            reverse(
+                "dashboard:catalogue-product",
+                kwargs={"pk": self.kit.children.first().pk},
+            )
+        )
+        self.assertNotIn("coming_soon", page.context["form"].fields)
 
 
 class AccountTests(TestCase):

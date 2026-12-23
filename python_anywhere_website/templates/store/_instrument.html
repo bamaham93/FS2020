@@ -1,0 +1,24 @@
+{# Simple original drawings of each instrument style. #}
+<svg viewBox="0 0 200 100" aria-hidden="true" fill="none" stroke-linecap="round">
+{% if art == "classic" %}
+    <circle cx="100" cy="50" r="44" fill="#12171b" stroke="#6d7b85" stroke-width="3"/>
+    <circle cx="100" cy="50" r="35" stroke="#f6f7f5" stroke-width="7" stroke-dasharray="2 16.33" stroke-linecap="butt"/>
+    <path d="M100 50L122 28" stroke="#f0b35e" stroke-width="4"/><circle cx="100" cy="50" r="5" fill="#f0b35e"/>
+{% elif art == "round" %}
+    <circle cx="100" cy="50" r="42" fill="#3f7fae"/><path d="M58 50a42 42 0 0 0 84 0z" fill="#80573a"/>
+    <circle cx="100" cy="50" r="44" stroke="#6d7b85" stroke-width="3"/>
+    <path d="M58 50H142M88 34H112M88 66H112" stroke="#f6f7f5" stroke-width="2"/><path d="M76 50H90L100 57L110 50H124" stroke="#f0b35e" stroke-width="4"/>
+{% elif art == "flat" %}
+    <rect x="56" y="6" width="88" height="88" rx="8" fill="#3f7fae"/><path d="M56 50H144V86a8 8 0 0 1-8 8H64a8 8 0 0 1-8-8z" fill="#80573a"/>
+    <path d="M62 22H76V78H62zM124 22H138V78H124z" fill="#12171b"/>
+    <rect x="56" y="6" width="88" height="88" rx="8" stroke="#6d7b85" stroke-width="3"/>
+    <path d="M82 50H118M92 34H108M92 66H108" stroke="#f6f7f5" stroke-width="2"/><path d="M84 50H93L100 56L107 50H116" stroke="#f0b35e" stroke-width="4"/>
+{% else %}
+    <rect x="16" y="12" width="76" height="76" rx="8" fill="#3f7fae"/><path d="M16 50H92V80a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8z" fill="#80573a"/>
+    <rect x="16" y="12" width="76" height="76" rx="8" stroke="#6d7b85" stroke-width="3"/>
+    <path d="M36 50H47L54 56L61 50H72" stroke="#f0b35e" stroke-width="4"/>
+    <circle cx="146" cy="50" r="38" fill="#12171b" stroke="#6d7b85" stroke-width="3"/>
+    <circle cx="146" cy="50" r="30" stroke="#f6f7f5" stroke-width="6" stroke-dasharray="2 13.71" stroke-linecap="butt"/>
+    <path d="M146 50L164 32" stroke="#f0b35e" stroke-width="4"/><circle cx="146" cy="50" r="5" fill="#f0b35e"/>
+{% endif %}
+</svg>

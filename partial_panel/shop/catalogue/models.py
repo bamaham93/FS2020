@@ -1,7 +1,13 @@
+from django.db import models
 from oscar.apps.catalogue.abstract_models import AbstractProduct
 
 
 class Product(AbstractProduct):
+    coming_soon = models.BooleanField(
+        default=True,
+        help_text="List it without a price or an add-to-cart button.",
+    )
+
     @property
     def starting_price(self):
         """
@@ -18,6 +24,11 @@ class Product(AbstractProduct):
             if record.price is not None
         ]
         return min(prices, default=None)
+
+    @property
+    def is_on_sale(self):
+        """False while it is coming soon or still has no price."""
+        return not self.coming_soon and self.starting_price is not None
 
     @property
     def display_choices(self):

@@ -2,6 +2,8 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
+from .store_listings import AIRCRAFT, STYLES
+
 
 # Create your views here.
 def redirect_home(request):
@@ -24,10 +26,12 @@ def robots_txt(request):
 
 def store(request):
     """
-    Send visitors to the Partial Panel store, or a holding page until it is hosted.
+    Send visitors to the Partial Panel store, or show what is coming until it is hosted.
 
     The store is a separate Django project in ``partial_panel``.
     """
     if settings.PARTIAL_PANEL_STORE_URL:
         return redirect(settings.PARTIAL_PANEL_STORE_URL)
-    return render(request, "store/coming_soon.html")
+    return render(
+        request, "store/coming_soon.html", {"aircraft": AIRCRAFT, "styles": STYLES}
+    )

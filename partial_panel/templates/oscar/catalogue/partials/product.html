@@ -2,9 +2,11 @@
 <article class="kit-card">
     <h3><a href="{{ product.get_absolute_url }}">{{ product.get_title }}</a></h3>
     <p>{{ product.description|striptags }}</p>
-    {% with price=product.starting_price %}
+    {% if not product.is_on_sale %}
+        <p class="kit-card__price kit-soon">Coming soon</p>
+    {% else %}{% with price=product.starting_price %}
         {% if price is not None %}
             <p class="kit-card__price">{% if product.is_parent %}From {% endif %}{{ price|currency:"USD" }}</p>
         {% endif %}
-    {% endwith %}
+    {% endwith %}{% endif %}
 </article>

@@ -55,7 +55,7 @@ Displays the current status and location for each of the aircraft in my personal
 
 `partial_panel/` holds the store for Partial Panel flight sim kits. It is a
 separate Django project with its own database, logins and requirements, and is
-not deployed with this site. The Store tab opens a holding page at `/store/`
+not deployed with this site. The Store tab lists the kits as coming soon at `/store/`
 until `PARTIAL_PANEL_STORE_URL` is set. See `partial_panel/README.md`.
 
 # Bible Data
