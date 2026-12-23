@@ -60,17 +60,27 @@ class Product(AbstractProduct):
 
     @property
     def display_choices(self):
-        """The kit's display counts, smallest first, for the picker."""
+        """
+        The kit's display counts, smallest first, for the picker.
+
+        A choice without its Displays number is still offered, by its title.
+        One without a price can't be bought, so it is left out.
+        """
         children = self.get_public_children().prefetch_related("stockrecords")
-        choices = [
-            {
-                "product": child,
-                "displays": child.attr.displays,
-                "price": child.starting_price,
-            }
-            for child in children
-        ]
-        return sorted(choices, key=lambda choice: choice["displays"])
-
-
-from oscar.apps.catalogue.models import *  # noqa: E402,F401,F403
+        choices = []
+        for child in children:
+            if child.starting_price is None:
+                continue
+            displays = getattr(child.attr, "displays", None)
+            label = child.get_title()
+            if displays:
+                label = f"{displays} display{'s' if displays > 1 else ''}"
+            choices.append(
+                {
+                    "product": child,
+                    "displays": displays,
+                    "label": label,
+                    "price": child.starting_price,
+                }
+            )
+        return sorted(choices, key=lambda choice: choice["displays"] or float("inf"))
