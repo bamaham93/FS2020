@@ -20,7 +20,7 @@
                 {% for choice in product.display_choices %}
                     <label class="kit-choice">
                         <input type="radio" name="child_id" value="{{ choice.product.pk }}" {% if forloop.first %}checked{% endif %}>
-                        <span>{{ choice.displays }} display{{ choice.displays|pluralize }}</span>
+                        <span>{{ choice.label }}</span>
                         <strong>{{ choice.price|currency:"USD" }}</strong>
                     </label>
                 {% endfor %}
