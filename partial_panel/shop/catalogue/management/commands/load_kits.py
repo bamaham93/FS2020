@@ -32,8 +32,18 @@ class Command(BaseCommand):
             "--open-all", action="store_true", help="Put everything on sale."
         )
 
+        parser.add_argument(
+            "--if-empty",
+            action="store_true",
+            help="Do nothing if any product exists. Used when deploying.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        if options["if_empty"] and Product.objects.exists():
+            self.stdout.write("Products already exist; nothing loaded.")
+            return
+
         unknown = set(options["open"]) - set(AIRCRAFT)
         if unknown:
             raise CommandError(

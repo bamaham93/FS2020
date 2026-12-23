@@ -12,6 +12,11 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 
 from pathlib import Path
 import os
+import sys
+
+from oscar.defaults import *  # noqa: F401,F403
+
+from .secret_key import load_or_create_secret_key
 
 # Optionally load a .env file in development if you use python-dotenv
 # from dotenv import load_dotenv
@@ -20,15 +25,25 @@ import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# The store's code, shared with the standalone project in partial_panel. Added
+# last so nothing there can replace one of this site's apps.
+STORE_DIR = BASE_DIR.parent / "partial_panel"
+if str(STORE_DIR) not in sys.path:
+    sys.path.append(str(STORE_DIR))
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-xmf1c91jkul#-1nh!=(_#0@)fu=!&3_b$)8&ak!qzz-w!=g=_9"
+# Each machine keeps its own key in a file that is never committed. A
+# SECRET_KEY in local_settings.py still takes priority.
+SECRET_KEY = load_or_create_secret_key(BASE_DIR / "main_app" / ".secret_key")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Off on the live server, on everywhere else.
+ON_LIVE_SERVER = BASE_DIR == Path("/home/Bamaham93/FS2020/python_anywhere_website")
+DEBUG = not ON_LIVE_SERVER
 
 ALLOWED_HOSTS = [
     "www.jacob-mcgowin.us",
@@ -59,7 +74,48 @@ INSTALLED_APPS = [
     "finance",
     "photography",
     "hymns",
+    # Partial Panel store. "store" comes first so its templates win.
+    "store",
+    "django.contrib.sites",
+    "django.contrib.flatpages",
+    "oscar.config.Shop",
+    "oscar.apps.analytics.apps.AnalyticsConfig",
+    "shop.checkout.apps.CheckoutConfig",
+    "oscar.apps.address.apps.AddressConfig",
+    "oscar.apps.shipping.apps.ShippingConfig",
+    "shop.catalogue.apps.CatalogueConfig",
+    "oscar.apps.catalogue.reviews.apps.CatalogueReviewsConfig",
+    "oscar.apps.communication.apps.CommunicationConfig",
+    "oscar.apps.partner.apps.PartnerConfig",
+    "shop.basket.apps.BasketConfig",
+    "oscar.apps.payment.apps.PaymentConfig",
+    "oscar.apps.offer.apps.OfferConfig",
+    "shop.order.apps.OrderConfig",
+    "oscar.apps.customer.apps.CustomerConfig",
+    "oscar.apps.search.apps.SearchConfig",
+    "oscar.apps.voucher.apps.VoucherConfig",
+    "oscar.apps.wishlists.apps.WishlistsConfig",
+    "shop.dashboard.apps.DashboardConfig",
+    "oscar.apps.dashboard.reports.apps.ReportsDashboardConfig",
+    "oscar.apps.dashboard.users.apps.UsersDashboardConfig",
+    "oscar.apps.dashboard.orders.apps.OrdersDashboardConfig",
+    "shop.dashboard.catalogue.apps.CatalogueDashboardConfig",
+    "oscar.apps.dashboard.offers.apps.OffersDashboardConfig",
+    "oscar.apps.dashboard.partners.apps.PartnersDashboardConfig",
+    "oscar.apps.dashboard.pages.apps.PagesDashboardConfig",
+    "oscar.apps.dashboard.ranges.apps.RangesDashboardConfig",
+    "oscar.apps.dashboard.reviews.apps.ReviewsDashboardConfig",
+    "oscar.apps.dashboard.vouchers.apps.VouchersDashboardConfig",
+    "oscar.apps.dashboard.communications.apps.CommunicationsDashboardConfig",
+    "oscar.apps.dashboard.shipping.apps.ShippingDashboardConfig",
+    "widget_tweaks",
+    "haystack",
+    "treebeard",
+    "sorl.thumbnail",
+    "django_tables2",
 ]
+
+SITE_ID = 1
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -69,6 +125,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "store.middleware.StoreAccessMiddleware",
+    "oscar.apps.basket.middleware.BasketMiddleware",
 ]
 
 ROOT_URLCONF = "main_app.urls"
@@ -77,6 +135,7 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [
+            STORE_DIR / "templates",
             "./templates",
             "./python_anywhere_website/templates",
             "./finance/templates",
@@ -89,6 +148,10 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "prayer.context_processors.inbound_sms_notifications",
+                "oscar.apps.search.context_processors.search_form",
+                "oscar.apps.checkout.context_processors.checkout",
+                "oscar.apps.communication.notifications.context_processors.notifications",
+                "oscar.core.context_processors.metadata",
             ],
         },
     },
@@ -145,6 +208,7 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 
 USE_I18N = True
+LANGUAGES = [("en-us", "English")]
 
 USE_TZ = True
 
@@ -156,6 +220,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = "/home/Bamaham93/FS2020/python_anywhere_website/staticfiles"
 STATICFILES_DIRS = [
     BASE_DIR / "static",
+    STORE_DIR / "static",
     # Do NOT include STATIC_ROOT here!
     # "/var/www/static/",
 ]
@@ -195,9 +260,16 @@ LOGIN_URL = "login"
 LOGOUT_REDIRECT_URL = "core_app:index"
 LOGIN_REDIRECT_URL = "core_app:index"
 
-# Address of the Partial Panel store once it is hosted. Until then the Store tab
-# opens a holding page. Can also be set in local_settings.py.
-PARTIAL_PANEL_STORE_URL = os.environ.get("PARTIAL_PANEL_STORE_URL", "")
+# Partial Panel store (Django-Oscar)
+HAYSTACK_CONNECTIONS = {
+    "default": {"ENGINE": "haystack.backends.simple_backend.SimpleEngine"}
+}
+HAYSTACK_SIGNAL_PROCESSOR = "haystack.signals.BaseSignalProcessor"
+OSCAR_SHOP_NAME = "Partial Panel"
+OSCAR_SHOP_TAGLINE = "Flight sim instruments for small spaces"
+OSCAR_DEFAULT_CURRENCY = "USD"
+OSCAR_ALLOW_ANON_CHECKOUT = True
+OSCAR_HIDDEN_FEATURES = ["reviews", "wishlists"]
 
 
 # Optional: allow a server-only `local_settings.py` to override any settings

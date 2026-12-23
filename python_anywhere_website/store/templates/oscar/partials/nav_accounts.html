@@ -1,0 +1,6 @@
+{# Store accounts are closed, so only the owner sees anything here. #}
+{% if user.is_superuser %}
+    <nav class="container text-right pt-3" aria-label="Owner">
+        <a href="{% url 'dashboard:index' %}">Dashboard</a>
+    </nav>
+{% endif %}

@@ -68,6 +68,19 @@ class LoadKitsTests(TestCase):
         self.assertEqual(kit.title, "Edited in the dashboard")
         self.assertFalse(kit.coming_soon)
 
+    def test_deploying_leaves_existing_products_alone(self):
+        load_kits(if_empty=True)
+        self.assertEqual(Product.objects.browsable().count(), 9)
+        kit = Product.objects.get(upc="C172S-CLASSIC")
+        record = kit.children.first().stockrecords.get()
+        record.price = Decimal("45.00")
+        record.save()
+        Product.objects.get(upc="PA28-MIXED").delete()
+        load_kits(if_empty=True)
+        record.refresh_from_db()
+        self.assertEqual(record.price, Decimal("45.00"))
+        self.assertFalse(Product.objects.filter(upc="PA28-MIXED").exists())
+
     def test_unknown_aircraft_is_refused(self):
         with self.assertRaises(CommandError):
             load_kits(open=["Boeing 747"])
