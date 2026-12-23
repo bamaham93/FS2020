@@ -8,22 +8,36 @@ settings, database, logins and requirements. Nothing here is hosted yet.
 
 ## Run it locally
 
-Needs Python 3.12 or later. From this folder, in a new virtual environment:
+Needs Python 3.12 or later. In PowerShell, from this folder, the first time:
 
 ```
+py -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-export PARTIAL_PANEL_DEBUG=1        # PowerShell: $env:PARTIAL_PANEL_DEBUG = "1"
+$env:PARTIAL_PANEL_DEBUG = "1"
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py setup_books <your username>
-python manage.py load_kits --show-all
+python manage.py load_kits
 python manage.py runserver 8001
 ```
+
+After that, start it with:
+
+```
+.venv\Scripts\Activate.ps1
+$env:PARTIAL_PANEL_DEBUG = "1"
+python manage.py migrate
+python manage.py runserver 8001
+```
+
+On Linux or a Mac, use `source .venv/bin/activate` and
+`export PARTIAL_PANEL_DEBUG=1` instead.
 
 | Page | Address |
 | --- | --- |
 | Store | http://localhost:8001/ |
-| Orders and products | http://localhost:8001/dashboard/ |
+| Dashboard: products and orders | http://localhost:8001/dashboard/ |
 | Books (superusers only) | http://localhost:8001/books/ |
 
 Run the tests with `python manage.py test`.
@@ -34,11 +48,21 @@ Aircraft, styles and prices live in `shop/catalogue/kits.py`. After a change, ru
 `python manage.py load_kits`. It adds new kits and updates prices. It keeps
 titles and descriptions edited in the dashboard.
 
-New kits stay hidden until they have been tested:
+New kits are listed as "Coming soon", with no price and no way to buy. Put an
+aircraft on sale once it has been tested:
 
 ```
-python manage.py load_kits --show "Cessna 172S"
+python manage.py load_kits --open "Cessna 172S"
 ```
+
+To change one product, open it in the dashboard under Catalog > Products and
+untick "Coming soon".
+
+To add one by hand, open the dashboard, choose Catalog > Products, pick
+"Software kit" and select New Product. Give it a title and at least one category.
+
+This database is only on your computer. The live Store tab shows the list in
+`python_anywhere_website/main_app/store_listings.py` until the store is hosted.
 
 ## Checkout is closed
 

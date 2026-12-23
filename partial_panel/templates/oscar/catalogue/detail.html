@@ -8,6 +8,9 @@
 {% block content %}
     <p class="store-lede">{{ product.description|striptags }}</p>
 
+    {% if not product.is_on_sale %}
+        <p class="store-notice kit-soon">Coming soon</p>
+    {% else %}
     <form class="kit-form" action="{% url 'basket:add' pk=product.pk %}" method="post">
         {% csrf_token %}
         <input type="hidden" name="quantity" value="1">
@@ -27,8 +30,9 @@
         {% endif %}
         <button class="btn btn-primary" type="submit">Add to cart</button>
     </form>
+    {% endif %}
 
-    <h2>What you get</h2>
+    <h2>{% if not product.is_on_sale %}What you'll get{% else %}What you get{% endif %}</h2>
     <ul>
         <li>VacuumSystem, the software that runs on each display</li>
         <li>VacuumGauge, the Windows program that connects your simulator</li>

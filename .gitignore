@@ -42,3 +42,4 @@ sms_logfile.txt
 # Partial Panel store: local output
 partial_panel/uploads/
 partial_panel/staticfiles/
+partial_panel/.venv/
