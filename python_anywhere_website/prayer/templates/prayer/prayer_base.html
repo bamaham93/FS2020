@@ -2,12 +2,12 @@
 {% extends 'base.html' %}
 
 {% block navbar %}
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-  <a class="navbar-brand" href="#">Corydon Prayer Group</a>
-  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+<nav class="navbar navbar-expand-lg navbar-light bg-light" aria-label="Prayer navigation">
+  <a class="navbar-brand" href="{% url 'prayer:index' %}">Corydon Prayer Group</a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#prayerNavbar" aria-controls="prayerNavbar" aria-expanded="false" aria-label="Toggle navigation">
     <span class="navbar-toggler-icon"></span>
   </button>
-  <div class="collapse navbar-collapse" id="navbarNav">
+  <div class="collapse navbar-collapse" id="prayerNavbar">
     <ul class="navbar-nav">
       <li class="nav-item active">
         <a class="nav-link" href="{% url 'prayer:index'%}">Home</a>
