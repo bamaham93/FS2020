@@ -30,6 +30,10 @@ COILS = {
     "standard": (Decimal("28.8"), Decimal("35.2")),
     "early": (Decimal("54"), Decimal("64")),
 }
+DEFAULT_GROUND = Decimal("0.5")
+DEFAULT_OPEN = Decimal("1000000")
+NEAR_MARGIN = Decimal("0.05")  # Worksheet warning band only; never an ICA tolerance.
+
 COIL_CHOICES = (
     ("", "Not confirmed"),
     ("standard", "28.8–35.2 Ω — standard"),
@@ -193,18 +197,21 @@ class PropSyncForm(forms.Form):
         ),
         required=False,
     )
-    current_reference_confirmed = forms.BooleanField(
-        required=False,
-        label="I checked applicability and the current manufacturer instructions.",
-    )
     left_coil_type = forms.ChoiceField(
-        label="Left governor coil variant", choices=COIL_CHOICES, required=False
+        label="Left governor coil variant",
+        choices=COIL_CHOICES,
+        initial="standard",
+        required=False,
     )
     right_coil_type = forms.ChoiceField(
-        label="Right governor coil variant", choices=COIL_CHOICES, required=False
+        label="Right governor coil variant",
+        choices=COIL_CHOICES,
+        initial="standard",
+        required=False,
     )
     ground_tolerance = forms.DecimalField(
-        label="Optional worksheet ground maximum (Ω)",
+        label="Ground screening maximum (Ω)",
+        initial=DEFAULT_GROUND,
         min_value=Decimal("0"),
         max_value=Decimal("1e12"),
         max_digits=25,
@@ -212,7 +219,8 @@ class PropSyncForm(forms.Form):
         required=False,
     )
     open_tolerance = forms.DecimalField(
-        label="Optional worksheet open minimum (Ω)",
+        label="Open screening minimum (Ω)",
+        initial=DEFAULT_OPEN,
         min_value=Decimal("0"),
         max_value=Decimal("1e12"),
         max_digits=25,
@@ -253,6 +261,12 @@ class PropSyncForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        for key, default in (
+            ("ground_tolerance", DEFAULT_GROUND),
+            ("open_tolerance", DEFAULT_OPEN),
+        ):
+            if key not in self.data:
+                data[key] = default
         low = data.get("ground_tolerance")
         high = data.get("open_tolerance")
         if high is not None and (high <= 0 or (low is not None and high <= low)):
@@ -284,9 +298,7 @@ class PropSyncForm(forms.Form):
     def results(self):
         """Call only after validation; no result is an airworthiness decision."""
         data = self.cleaned_data
-        eligible = bool(data.get("configuration")) and data.get(
-            "current_reference_confirmed"
-        )
+        eligible = bool(data.get("configuration"))
         rows = []
         for reading in READINGS:
             value = self.normalized(reading)
@@ -301,7 +313,7 @@ class PropSyncForm(forms.Form):
             elif not eligible:
                 result = (
                     "Reference not confirmed",
-                    "Identify the installation and verify current instructions.",
+                    "Select the installed configuration.",
                 )
             else:
                 result = compare(reading, value, data)
@@ -312,6 +324,7 @@ class PropSyncForm(forms.Form):
                     "value": display_value(value, reading.kind),
                     "status": result[0],
                     "detail": result[1],
+                    "tone": result_tone(reading, value, data, result[0]),
                 }
             )
         phase_values = [
@@ -371,13 +384,13 @@ def compare(reading, value, data):
     if kind == "voltage":
         return (
             "Reference only",
-            "Compare with applicable aircraft supply criteria; Fig. 2 gives a nominal value, not a tolerance.",
+            "Nominal reference; no ICA tolerance specified.",
         )
     if kind in {"open", "lamp"}:
         if value == "open":
             return (
                 "Meter indicates open",
-                "Verify range and instrument; OL can also mean overrange.",
+                "OL may mean overrange; verify meter range.",
             )
         tolerance = data.get("open_tolerance")
         if tolerance is None:
@@ -395,7 +408,7 @@ def compare(reading, value, data):
         if value == 0:
             return (
                 "Matches stated reading",
-                "Exactly 0 Ω as entered; meter resolution still matters.",
+                "0 Ω as entered.",
             )
         tolerance = data.get("ground_tolerance")
         if tolerance is None:
@@ -421,10 +434,21 @@ def compare(reading, value, data):
                 "Within stated span",
                 "Endpoint only; full sweep must be reviewed separately.",
             )
-        return ("Within stated interval", "Numeric comparison only.")
+        return ("Within stated interval", "")
+    if kind == "coil":
+        other = (
+            "early"
+            if data.get(reading.side + "_coil_type") == "standard"
+            else "standard"
+        )
+        if COILS[other][0] <= value <= COILS[other][1]:
+            return (
+                "Possible coil variant mismatch",
+                f"Fits the {other} interval ({COILS[other][0]}–{COILS[other][1]} Ω), not the selected variant. Verify the installed part.",
+            )
     return (
         "Outside stated interval",
-        "Review against current applicable instructions.",
+        "Review the recorded value and applicable reference.",
     )
 
 
@@ -437,3 +461,41 @@ def threshold_status(matches):
         ),
         "This is your chosen screening threshold, not a manufacturer-defined tolerance.",
     )
+
+
+def result_tone(reading, value, data, status):
+    """Visual worksheet triage, not a prediction of function or airworthiness."""
+    if status in {
+        "Not recorded",
+        "Not applicable",
+        "Reference not confirmed",
+        "Variant not confirmed",
+    }:
+        return "neutral"
+    if status in {
+        "Within stated interval",
+        "Within stated span",
+        "Matches stated reading",
+    }:
+        return "good"
+    if status in {
+        "Meter indicates open — review",
+        "Outside entered worksheet threshold",
+    }:
+        return "bad"
+    if status == "Outside stated interval":
+        bounds = (
+            COILS.get(data.get(reading.side + "_coil_type"))
+            if reading.kind == "coil"
+            else (
+                (Decimal("52"), Decimal("68"))
+                if reading.kind == "pickup"
+                else (Decimal("0"), Decimal("50000"))
+            )
+        )
+        if bounds and bounds[0] * (1 - NEAR_MARGIN) <= value <= bounds[1] * (
+            1 + NEAR_MARGIN
+        ):
+            return "caution"
+        return "bad"
+    return "caution"
