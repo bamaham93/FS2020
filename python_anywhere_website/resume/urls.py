@@ -9,5 +9,6 @@ urlpatterns = [
     path("index", views.index, name="index"),
     path("aviation", views.aviation, name="aviation"),
     path("tech", views.tech, name="tech"),
+    path("aviation/prop-sync/", views.prop_sync_reference, name="prop-sync"),
     path("contact-me", views.contact_me, name="contact-me"),
 ]

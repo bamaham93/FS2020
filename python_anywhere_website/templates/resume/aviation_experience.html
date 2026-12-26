@@ -2,7 +2,13 @@
 
 {% block section1 %}
     <h1>Welcome to aviation, where is sky is no longer limiting - it's home!</h1>
-    <table class="table table-striped">
+    <section class="site-section mb-4" aria-labelledby="prop-sync-project">
+        <p class="eyebrow">Aviation × software</p>
+        <h2 id="prop-sync-project">Propeller synchronization reference worksheet</h2>
+        <p>An early Python project, developed into a measurement worksheet. Compare entered electrical readings with the published RAM ICA and see which limits depend on the installed configuration.</p>
+        <p><a class="btn btn-primary" href="{% url 'resume:prop-sync' %}">Open the interactive worksheet</a></p>
+    </section>
+    <div class="table-responsive"><table class="table table-striped">
         <tr>
             <th>Job Title</th>
             <th>Start Date</th>
@@ -23,5 +29,5 @@
             <td>{{ job.notes }}</td>
         </tr>
         {% endfor %}
-    </table>
+    </table></div>
 {% endblock %}
