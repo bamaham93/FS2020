@@ -8,7 +8,8 @@ class PropSyncComparisonTests(SimpleTestCase):
     def evaluate(self, **data):
         posted = {
             "configuration": "1719-3",
-            "current_reference_confirmed": "on",
+            "ground_tolerance": "",
+            "open_tolerance": "",
             **{
                 reading.key + "_unit": "ohm"
                 for reading in READINGS
@@ -51,7 +52,7 @@ class PropSyncComparisonTests(SimpleTestCase):
         self.assertEqual(rows["rh_coil"]["status"], "Within stated interval")
         self.assertEqual(rows["lh_coil"]["status"], "Within stated interval")
         rows, _ = self.evaluate(right_coil_type="early", rh_coil="32", lh_coil="32")
-        self.assertEqual(rows["rh_coil"]["status"], "Outside stated interval")
+        self.assertEqual(rows["rh_coil"]["status"], "Possible coil variant mismatch")
         self.assertEqual(rows["lh_coil"]["status"], "Variant not confirmed")
 
     def test_thresholds_are_not_inferred_from_small_or_large_finite_readings(self):
@@ -102,10 +103,57 @@ class PropSyncComparisonTests(SimpleTestCase):
             rows, _ = self.evaluate(power_on=volts)
             self.assertEqual(rows["power_on"]["status"], "Reference only")
 
-    def test_missing_configuration_or_confirmation_does_not_evaluate(self):
-        for option in ({"configuration": ""}, {"current_reference_confirmed": ""}):
-            rows, _ = self.evaluate(rh_pickup="60", **option)
-            self.assertEqual(rows["rh_pickup"]["status"], "Reference not confirmed")
+    def test_configuration_required_but_no_confirmation_checkbox(self):
+        rows, _ = self.evaluate(rh_pickup="60", configuration="")
+        self.assertEqual(rows["rh_pickup"]["status"], "Reference not confirmed")
+        rows, _ = self.evaluate(rh_pickup="60")
+        self.assertEqual(rows["rh_pickup"]["tone"], "good")
+
+    def test_standard_defaults_and_editable_screening_defaults(self):
+        form = PropSyncForm()
+        self.assertEqual(form["left_coil_type"].value(), "standard")
+        self.assertEqual(form["right_coil_type"].value(), "standard")
+        self.assertEqual(str(form["open_tolerance"].value()), "1000000")
+        form = PropSyncForm(
+            {"configuration": "1719-3", "power_off": "2", "power_off_unit": "megaohm"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        rows, _ = form.results()
+        result = next(row for row in rows if row["reading"].key == "power_off")
+        self.assertEqual(result["status"], "Meets entered worksheet threshold")
+        self.assertEqual(result["tone"], "caution")
+        self.assertEqual(str(form.cleaned_data["ground_tolerance"]), "0.5")
+
+    def test_mismatch_is_bidirectional_and_never_changes_selection(self):
+        for selected, value in (
+            ("standard", "54"),
+            ("standard", "64"),
+            ("early", "28.8"),
+            ("early", "35.2"),
+        ):
+            rows, _ = self.evaluate(right_coil_type=selected, rh_coil=value)
+            self.assertEqual(
+                rows["rh_coil"]["status"], "Possible coil variant mismatch"
+            )
+            self.assertEqual(rows["rh_coil"]["tone"], "caution")
+            self.assertIn("not the selected variant", rows["rh_coil"]["detail"])
+
+    def test_colors_do_not_expand_ica_interval(self):
+        for value, tone in (
+            ("52", "good"),
+            ("51", "caution"),
+            ("49.4", "caution"),
+            ("49.399", "bad"),
+            ("1000", "bad"),
+            ("OL", "bad"),
+        ):
+            rows, _ = self.evaluate(rh_pickup=value)
+            self.assertEqual(rows["rh_pickup"]["tone"], tone, value)
+            if value in {"51", "49.4", "49.399", "1000"}:
+                self.assertEqual(rows["rh_pickup"]["status"], "Outside stated interval")
+        rows, _ = self.evaluate(ground="0", power_off="OL")
+        self.assertEqual(rows["ground"]["tone"], "good")
+        self.assertEqual(rows["power_off"]["tone"], "caution")
 
     def test_1406_1_lamp_is_not_applicable(self):
         rows, _ = self.evaluate(configuration="1406-1", lamp="0")
@@ -149,14 +197,17 @@ class PropSyncViewTests(TestCase):
         response = self.client.get(url)
         self.assertContains(response, "Prop sync reference worksheet")
         self.assertContains(response, "Drawing 2548")
-        self.assertContains(response, "not maintenance instructions")
+        self.assertContains(response, "Reference only")
         self.assertContains(
             response,
             "https://www.ramaircraft.com/instructions-for-continued-airworthiness",
         )
         self.assertContains(response, 'name="rh_pickup"')
         self.assertContains(response, 'name="rh_pickup_unit"')
-        self.assertContains(response, 'name="current_reference_confirmed"')
+        self.assertNotContains(response, 'name="current_reference_confirmed"')
+        self.assertContains(response, 'id="prop-settings"')
+        self.assertContains(response, "Power off · Resistance")
+        self.assertContains(response, "Power on · DC voltage")
         for page in ("resume:aviation", "resume:tech", "start_here"):
             self.assertContains(self.client.get(reverse(page)), url)
 
@@ -165,7 +216,6 @@ class PropSyncViewTests(TestCase):
             reverse("resume:prop-sync"),
             {
                 "configuration": "1719-3",
-                "current_reference_confirmed": "on",
                 "rh_pickup": "60",
                 "rh_pickup_unit": "ohm",
                 "ground": "2",
@@ -191,4 +241,42 @@ class PropSyncViewTests(TestCase):
         )
         self.assertContains(response, "Some entries need correction")
         self.assertNotContains(response, "Comparison complete")
-        self.assertNotContains(response, 'id="print-prop-sync"')
+        self.assertContains(response, 'id="print-prop-sync"')
+
+    def test_live_json_matches_server_comparison_and_keeps_no_checkbox_gate(self):
+        response = self.client.post(
+            reverse("resume:prop-sync"),
+            {
+                "configuration": "1719-3",
+                "right_coil_type": "standard",
+                "rh_coil": "60",
+                "rh_coil_unit": "ohm",
+            },
+            HTTP_ACCEPT="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["valid"])
+        coil = next(row for row in data["rows"] if row["key"] == "rh_coil")
+        self.assertEqual(coil["status"], "Possible coil variant mismatch")
+        self.assertEqual(coil["expected"], "28.8–35.2 Ω")
+        self.assertEqual(coil["tone"], "caution")
+
+    def test_live_invalid_input_clears_all_comparisons(self):
+        response = self.client.post(
+            reverse("resume:prop-sync"),
+            {"rh_coil": "NaN", "rh_coil_unit": "ohm"},
+            HTTP_ACCEPT="application/json",
+        )
+        data = response.json()
+        self.assertFalse(data["valid"])
+        self.assertEqual(data["rows"], [])
+        self.assertIn("rh_coil", data["errors"])
+
+    def test_live_post_requires_csrf(self):
+        from django.test import Client
+
+        response = Client(enforce_csrf_checks=True).post(
+            reverse("resume:prop-sync"), {}, HTTP_ACCEPT="application/json"
+        )
+        self.assertEqual(response.status_code, 403)
