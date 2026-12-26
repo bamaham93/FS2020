@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 from django.shortcuts import render
 from .models import Job, Technology
 from .forms import ContactMeForm
@@ -65,11 +66,29 @@ def prop_sync_reference(request):
     form = PropSyncForm(request.POST if request.method == "POST" else None)
     evaluated = form.is_bound and form.is_valid()
     results, phase_detail = form.results() if evaluated else ([], "")
+    if request.method == "POST" and request.headers.get("Accept") == "application/json":
+        return JsonResponse(
+            {
+                "valid": bool(evaluated),
+                "rows": [
+                    {key: value for key, value in row.items() if key != "reading"}
+                    | {"key": row["reading"].key}
+                    for row in results
+                ],
+                "phase_detail": phase_detail,
+                "errors": form.errors.get_json_data(),
+            }
+        )
     results_by_key = {item["reading"].key: item for item in results}
+    displayed_configuration = {
+        key: form[key].value()
+        for key in ("configuration", "left_coil_type", "right_coil_type")
+    }
     rows = []
     for reading in READINGS:
         row = results_by_key.get(
-            reading.key, {"expected": expected_reading(reading, {})}
+            reading.key,
+            {"expected": expected_reading(reading, displayed_configuration)},
         )
         rows.append(
             {
@@ -87,7 +106,16 @@ def prop_sync_reference(request):
         {
             "title": "Prop sync reference worksheet",
             "form": form,
-            "rows": rows,
+            "power_groups": [
+                {
+                    "label": "Power off · Resistance",
+                    "rows": [row for row in rows if row["reading"].kind != "voltage"],
+                },
+                {
+                    "label": "Power on · DC voltage",
+                    "rows": [row for row in rows if row["reading"].kind == "voltage"],
+                },
+            ],
             "evaluated": evaluated,
             "phase_detail": phase_detail,
             "ica_url": ICA_URL,

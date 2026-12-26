@@ -1,121 +1,96 @@
 {% extends "resume/resume_base.html" %}
+{% load static %}
 
 {% block extra_head %}
-<style>
-  .prop-sync-worksheet { overflow-wrap: anywhere; }
-  .prop-sync-worksheet fieldset,
-  .prop-sync-worksheet .row > * { min-inline-size: 0; }
-  .prop-sync-worksheet fieldset { margin-inline: 0; }
-  .prop-sync-worksheet input:not([type="checkbox"]),
-  .prop-sync-worksheet select { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
-  .prop-sync-worksheet label { display: block; }
-  .prop-sync-worksheet .form-check label { display: inline; }
-</style>
+<link rel="stylesheet" href="{% static 'css/prop_sync.css' %}">
 {% endblock %}
 
 {% block section1 %}
 <section class="site-section prop-sync-worksheet" aria-labelledby="worksheet-title">
   <div class="section-heading">
-    <p class="eyebrow">Aviation × software · Field notes</p>
+    <p class="eyebrow">Aviation × software</p>
     <h1 id="worksheet-title">Prop sync reference worksheet</h1>
-    <p>Record measurements in familiar meter units, compare them with stated reference values, and keep the configuration and source visible.</p>
+    <p class="small">Reference only. Maintenance must conform to <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-C/part-43/section-43.13">FAR 43</a> and current applicable manufacturer guidance.</p>
+    <p class="small">RAM Drawing 2548 · Rev C · Fig. 2, p. 10 · <a href="{{ ica_pdf }}#page=10">ICA reference</a> · <a href="{{ ica_url }}">Current manufacturer index</a></p>
   </div>
-  <div class="alert alert-warning" role="note">
-    <strong>Supplemental reference, not maintenance instructions.</strong>
-    This independent worksheet records and compares entered readings; it does not
-    prescribe testing, diagnose faults, certify airworthiness, or approve return to service.
-    Use the current applicable aircraft and manufacturer instructions and qualified personnel.
-    <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-C/part-43/section-43.13">14 CFR 43.13</a>.
-  </div>
-  <div class="border rounded p-3 mb-4">
-    <p class="eyebrow mb-1">Reference source</p>
-    <h2 class="h4">RAM Drawing 2548 · Revision C · December 18, 2006</h2>
-    <p class="mb-2">Electrical reference readings: page 10, Figure 2. RAM's public ICA index lists this revision.
-      The RAM 1406 system also refers to McCauley MPC-25 (791005); this worksheet is limited to the wiring comparison data explicitly shown in Figure 2.
-      It does not reproduce or replace either manual.</p>
-    <a href="{{ ica_url }}">Manufacturer's ICA index</a> ·
-    <a href="{{ ica_pdf }}#page=10">Source figure (PDF)</a>
-  </div>
-
-  <form method="post" action="{% url 'resume:prop-sync' %}">
+  <form method="post" action="{% url 'resume:prop-sync' %}" id="prop-sync-form">
     {% csrf_token %}
-    {% if form.errors %}
-      <div class="alert alert-danger" role="alert">Some entries need correction. No comparisons have been generated. Review the fields below.</div>
-      {{ form.non_field_errors }}
-    {% endif %}
-    <fieldset class="border rounded p-3 mb-4">
-      <legend class="h3">1. Confirm configuration</legend>
+    <fieldset class="prop-config">
+      <legend>1. Installation &amp; coils</legend>
       <div class="row g-3">
-        <div class="col-md-12">{{ form.configuration.label_tag }}{{ form.configuration }}{{ form.configuration.errors }}</div>
-        <div class="col-md-6">{{ form.left_coil_type.label_tag }}{{ form.left_coil_type }}{{ form.left_coil_type.errors }}</div>
-        <div class="col-md-6">{{ form.right_coil_type.label_tag }}{{ form.right_coil_type }}{{ form.right_coil_type.errors }}</div>
+        <div class="col-md-4">{{ form.configuration.label_tag }}{{ form.configuration }}{{ form.configuration.errors }}</div>
+        <div class="col-md-4">{{ form.left_coil_type.label_tag }}{{ form.left_coil_type }}{{ form.left_coil_type.errors }}</div>
+        <div class="col-md-4">{{ form.right_coil_type.label_tag }}{{ form.right_coil_type }}{{ form.right_coil_type.errors }}</div>
       </div>
-      <p class="small mt-2">The alternate governor coil interval is identified for certain early-production 404 and 421C governors. Confirm the individual installed part; do not infer the variant from a reading or aircraft model alone.</p>
-      <div class="form-check">{{ form.current_reference_confirmed }} {{ form.current_reference_confirmed.label_tag }}{{ form.current_reference_confirmed.errors }}</div>
+      <p class="small mt-2 mb-0">Standard selected by default. Alternate: certain early 404/421C governors; verify the installed part.</p>
     </fieldset>
-    <fieldset class="border rounded p-3 mb-4">
-      <legend class="h3">2. Optional worksheet thresholds</legend>
-      <p>Figure 2 specifies zero ohms for the ground connection and open circuit for isolation. It gives no numeric finite cutoff. If you have established applicable screening thresholds for your meter and procedure, record them here. These are not ICA limits and are never treated as such.</p>
-      <div class="row g-3">
-        <div class="col-md-6">{{ form.ground_tolerance.label_tag }}{{ form.ground_tolerance }}{{ form.ground_tolerance.errors }}</div>
-        <div class="col-md-6">{{ form.open_tolerance.label_tag }}{{ form.open_tolerance }}{{ form.open_tolerance.errors }}</div>
-      </div>
-      <p class="small mb-0 mt-2">Enter these two optional thresholds in Ω. For reference, 1 mΩ = 0.001 Ω and 1 MΩ = 1,000,000 Ω. A small mΩ reading can represent continuity; a large MΩ reading can indicate isolation, subject to instrument range and applicable criteria. Neither unit establishes an acceptance threshold. Leave blank rather than inventing a threshold.</p>
-    </fieldset>
-    <fieldset class="mb-4">
-      <legend class="h3">3. Record readings</legend>
-      <p>Leave an entry blank when not recorded. For resistance, select the meter unit or enter OL for an observed open/overrange indication. The pin identifiers are reference labels from Figure 2, not directions to perform a test.</p>
-      {% regroup rows by reading.section as groups %}
-      {% for group in groups %}
-        <section class="border rounded p-3 mb-3" aria-labelledby="reading-group-{{ forloop.counter }}">
-          <h2 class="h4" id="reading-group-{{ forloop.counter }}">{{ group.grouper }}</h2>
-          {% for row in group.list %}
-            <div class="row g-2 align-items-start border-top py-3">
-              <div class="col-md-5">
-                <label class="fw-bold" for="{{ row.field.id_for_label }}">{{ row.reading.label }}</label>
-                <div class="small">{{ row.reading.reference }} · Fig. 2</div>
-                <div class="small"><strong>ICA:</strong> {{ row.expected }}</div>
-              </div>
-              <div class="col-7 col-md-3">
-                {{ row.field }}{{ row.field.errors }}
-              </div>
-              <div class="col-5 col-md-2">
-                {% if row.unit %}<label class="visually-hidden" for="{{ row.unit.id_for_label }}">{{ row.unit.label }}</label>{{ row.unit }}{{ row.unit.errors }}{% else %}<span class="d-inline-block mt-2">V DC</span>{% endif %}
-              </div>
-              {% if evaluated %}
-              <div class="col-12 col-md-2">
-                <strong>{{ row.status }}</strong>
-                <div class="small">Entered: {{ row.value }}</div>
-              </div>
-              {% if row.detail %}<div class="col-12 small">{{ row.detail }}</div>{% endif %}
-              {% endif %}
-            </div>
-          {% endfor %}
-        </section>
-      {% endfor %}
-      <div class="border rounded p-3 mb-3">
-        {{ form.phase_observation.label_tag }}{{ form.phase_observation }}{{ form.phase_observation.errors }}
-        {% if evaluated %}<p class="mt-2 mb-0">{{ phase_detail }}</p>{% endif %}
-      </div>
-    </fieldset>
-    <div class="d-flex flex-wrap gap-2">
-      <button type="submit" class="btn btn-primary">Compare recorded readings</button>
-      <a href="{% url 'resume:prop-sync' %}" class="btn btn-outline-secondary">Clear worksheet</a>
-      {% if evaluated %}<button type="button" class="btn btn-outline-secondary" id="print-prop-sync">Print worksheet</button>{% endif %}
+    <div class="prop-toolbar">
+      <button type="button" class="btn btn-outline-secondary" id="open-prop-settings" hidden>Meter screening settings</button>
+      <span class="small">Ω · mΩ · kΩ · MΩ · OL</span>
     </div>
-    <p class="small mt-3">Readings are not saved in the application database. No aircraft identification is requested. The displayed comparisons are not a serviceability or airworthiness finding.</p>
+    <dialog id="prop-settings" aria-labelledby="settings-title" {% if form.errors %}data-errors="true"{% endif %}>
+      <h2 id="settings-title" class="h4">Meter screening settings</h2>
+      <p class="small">Worksheet defaults: ground ≤ 0.5 Ω; effectively open ≥ 1 MΩ. Editable screening values, not ICA limits or universal meter specifications. Blank disables a finite threshold.</p>
+      {{ form.ground_tolerance.label_tag }}{{ form.ground_tolerance }}{{ form.ground_tolerance.errors }}
+      {{ form.open_tolerance.label_tag }}{{ form.open_tolerance }}{{ form.open_tolerance.errors }}
+      <p class="small mt-3">ICA: ground 0 Ω; isolation open circuit. Finite screening matches stay yellow. OL may mean overrange; check your meter's range. <a href="https://www.fluke.com/en-us/learn/blog/digital-multimeters/accuracy-precision">Meter range reference</a>.</p>
+      <p class="small">Yellow near miss: up to 5% beyond a numeric interval boundary. This visual warning band does not extend ICA limits. Red marks larger discrepancies; colors do not predict operation or airworthiness.</p>
+      <button type="button" class="btn btn-primary" id="close-prop-settings">Done</button>
+    </dialog>
+    <noscript><p>JavaScript is off. Submit to compare; meter settings remain visible.</p></noscript>
+    <p id="prop-live-status" role="status" class="small">{% if form.errors %}Some entries need correction.{% elif evaluated %}Comparison complete for entered values.{% else %}Readings update as you type. Select the installation to begin.{% endif %}</p>
+    <div id="prop-errors" role="alert">{% if form.errors %}{{ form.errors }}{% endif %}</div>
+    <div class="prop-key small" aria-label="Result color key">
+      <span class="prop-chip prop-good">In range</span>
+      <span class="prop-chip prop-caution">Review / screening only</span>
+      <span class="prop-chip prop-bad">Outside reference</span>
+    </div>
+    <h2 class="h4">2. Recorded readings</h2>
+    {% for power in power_groups %}
+      <section class="prop-folder" aria-labelledby="power-{{ forloop.counter }}">
+        <h3 class="prop-folder-tab" id="power-{{ forloop.counter }}">{{ power.label }}</h3>
+        <div class="prop-folder-body">
+          {% regroup power.rows by reading.section as groups %}
+          {% for group in groups %}
+            <h4 class="prop-group-title">{{ group.grouper }}</h4>
+            {% for row in group.list %}
+              <div class="prop-reading prop-{{ row.tone|default:'neutral' }}" data-reading="{{ row.reading.key }}">
+                <div class="prop-reading-label">
+                  <label for="{{ row.field.id_for_label }}">{{ row.reading.label }}</label>
+                  <div class="small">{{ row.reading.reference }} · ICA: <span data-expected>{{ row.expected }}</span></div>
+                </div>
+                <div class="prop-entry">{{ row.field }}{{ row.field.errors }}</div>
+                <div class="prop-unit">
+                  {% if row.unit %}<label class="visually-hidden" for="{{ row.unit.id_for_label }}">{{ row.unit.label }}</label>{{ row.unit }}{{ row.unit.errors }}{% else %}<span>V DC</span>{% endif %}
+                </div>
+                <div class="prop-result">
+                  <strong data-status>{{ row.status|default:'Not recorded' }}</strong>
+                  <span class="small" data-value>{% if row.value %}{{ row.value }}{% endif %}</span>
+                  <span class="small" data-detail>{{ row.detail }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          {% endfor %}
+          {% if forloop.first %}
+            <div class="prop-phase">
+              {{ form.phase_observation.label_tag }}{{ form.phase_observation }}{{ form.phase_observation.errors }}
+              <p class="small mt-2 mb-0" id="prop-phase-detail">{{ phase_detail|default:'Endpoints alone do not establish a complete sweep.' }}</p>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+    {% endfor %}
+    <div class="prop-toolbar">
+      <button type="submit" class="btn btn-primary" id="compare-prop-sync">Compare recorded readings</button>
+      <a href="{% url 'resume:prop-sync' %}" class="btn btn-outline-secondary">Clear worksheet</a>
+      <button type="button" class="btn btn-outline-secondary" id="print-prop-sync" hidden>Print worksheet</button>
+    </div>
+    <p class="small mt-3">Readings are not saved. Comparisons are not a serviceability or airworthiness finding.</p>
   </form>
-  {% if evaluated %}
-    <p role="status" class="mt-3 fw-semibold">Comparison complete for entered values. Unrecorded, unconfirmed or inapplicable entries are not classified as satisfactory. Review every entry and the applicable manufacturer instructions.</p>
-  {% endif %}
   <p class="mt-4"><a href="{% url 'resume:aviation' %}">Back to aviation experience</a></p>
 </section>
 {% endblock %}
 
 {% block extra_scripts %}
-{% if evaluated %}
-<script>
-document.getElementById("print-prop-sync").addEventListener("click", () => window.print());
-</script>
-{% endif %}
+<script src="{% static 'js/prop_sync.js' %}" defer></script>
 {% endblock %}
