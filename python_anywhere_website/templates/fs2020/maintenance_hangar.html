@@ -1,0 +1,22 @@
+{% extends "fs2020/fs2020_base.html" %}
+{% block section1 %}
+<section class="site-section" aria-labelledby="hub-title">
+  <p class="eyebrow">Aviation</p>
+  <h1 id="hub-title">Maintenance Hangar</h1>
+  <p class="lead">Maintenance calculators and reference worksheets.</p>
+  <nav class="fs2020-actions" aria-label="Aviation sections">
+    <a href="{% url 'fs2020:briefing_room' %}">The Briefing Room</a>
+    <a href="{% url 'fs2020:maintenance_hangar' %}" aria-current="page">Maintenance Hangar</a>
+  </nav>
+  <div class="home-feature-grid">
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:rudder_calculator' %}">Rudder Calculator</a></h2>
+      <p class="card-text mb-0">Calculate rudder trailing-edge travel from chord and angle.</p>
+    </div></article>
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'resume:prop-sync' %}">Prop Sync Reference</a></h2>
+      <p class="card-text mb-0">Compare electrical readings with the published RAM ICA.</p>
+    </div></article>
+  </div>
+</section>
+{% endblock %}

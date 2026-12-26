@@ -1,10 +1,27 @@
 from django.urls import path
+from django.views.generic import TemplateView
 
 from . import views
 
 app_name = "fs2020"
 
 urlpatterns = [
+    path(
+        "briefing-room/",
+        TemplateView.as_view(
+            template_name="fs2020/briefing_room.html",
+            extra_context={"title": "The Briefing Room"},
+        ),
+        name="briefing_room",
+    ),
+    path(
+        "maintenance-hangar/",
+        TemplateView.as_view(
+            template_name="fs2020/maintenance_hangar.html",
+            extra_context={"title": "Maintenance Hangar"},
+        ),
+        name="maintenance_hangar",
+    ),
     path("", views.index, name="index"),
     path("index", views.index, name="index"),
     path("flights", views.flights, name="flights"),
