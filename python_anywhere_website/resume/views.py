@@ -56,3 +56,41 @@ def contact_me(request):
         if form.is_valid():
             form.save()
     return render(request, "resume/contact_me.html", context)
+
+
+def prop_sync_reference(request):
+    """Present a non-persistent, explicitly scoped measurement worksheet."""
+    from .prop_sync import ICA_PDF, ICA_URL, READINGS, PropSyncForm, expected_reading
+
+    form = PropSyncForm(request.POST if request.method == "POST" else None)
+    evaluated = form.is_bound and form.is_valid()
+    results, phase_detail = form.results() if evaluated else ([], "")
+    results_by_key = {item["reading"].key: item for item in results}
+    rows = []
+    for reading in READINGS:
+        row = results_by_key.get(
+            reading.key, {"expected": expected_reading(reading, {})}
+        )
+        rows.append(
+            {
+                **row,
+                "reading": reading,
+                "field": form[reading.key],
+                "unit": (
+                    form[reading.key + "_unit"] if reading.kind != "voltage" else None
+                ),
+            }
+        )
+    return render(
+        request,
+        "resume/prop_sync_reference.html",
+        {
+            "title": "Prop sync reference worksheet",
+            "form": form,
+            "rows": rows,
+            "evaluated": evaluated,
+            "phase_detail": phase_detail,
+            "ica_url": ICA_URL,
+            "ica_pdf": ICA_PDF,
+        },
+    )

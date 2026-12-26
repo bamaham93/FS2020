@@ -1,0 +1,69 @@
+"""
+"""
+
+class PropSyncCheck:
+	
+	def __init__(self):
+		"""
+		"""
+		pass
+	
+	
+	def check_pickup_coils(self, ohms: float) -> bool:
+		"""
+		"""
+		if x < ohms < y:
+			return True
+		else:
+			return False
+	
+	
+	def check_control_coils(self, ohms: float) -> bool:
+		"""
+		"""
+		x = 28.8
+		y = 35.2
+		p = 54
+		y = 64
+		if x < ohms < y:
+			return True
+		elif p < ohms < q:
+			return True
+		else:
+			return False
+	
+	
+	def check_for_open(self, pins: tuple, values: tuple) -> bool:
+		"""
+		Checks a given pin or pair of pins if they are open.
+		"""
+		pass
+	
+	def check_for_power(self, volts: float):
+		"""
+		Checks if volts measured is greater than 15.
+		"""
+		if volts > 15: # 15 Because less is likely a power issue, between 15 and 18 is likely a battery, and about that is good.
+			return True
+		else:
+			return False
+	
+	
+	def to_ground(self, ohms: float) -> bool:
+		"""
+		Checks if the wire goes to ground.
+		"""
+		if ohms < 0:
+			return False
+		else:
+			return True
+	
+	
+	def check_phase_control(self, ohms: float):
+		"""
+		
+		"""
+		if 0 < ohms < 50000:
+			return True
+		else:
+			return False

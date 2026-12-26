@@ -89,6 +89,12 @@
         <dd>If you’re looking at a shed on our website and call me about it, we ought to agree on whether it’s available and what it costs. I built a nightly check that compares our inventory with the public listings and brings the advertised prices into CrossCut.</dd>
       </dl>
     </div>
+    <div class="operations-examples">
+      <p class="eyebrow">Aviation × software</p>
+      <h3>From a maintenance reference to a worksheet</h3>
+      <p>An early Python project explored encoding propeller synchronization checks. The interactive reference worksheet brings the measurements and their source limits into one place, while leaving maintenance decisions to the applicable instructions and qualified personnel.</p>
+      <p><a href="{% url 'resume:prop-sync' %}">Try the prop sync reference worksheet</a></p>
+    </div>
     <p class="operations-tools"><strong>Behind the scenes</strong> I built CrossCut with Python, Django and JavaScript. Celery runs scheduled jobs, including the website checks and weekly database backups.</p>
   </section>
   <a href="{% url 'resume:contact-me' %}" class="btn btn-primary">Get in touch</a>
