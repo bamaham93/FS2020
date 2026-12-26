@@ -52,6 +52,18 @@ class KitPartTests(TestCase):
         url = reverse("basket:add", args=[self.part.pk])
         self.assertEqual(self.client.post(url, {"quantity": 1}).status_code, 404)
 
+    def test_incomplete_display_counts_do_not_break_the_kit_page(self):
+        one, two, three = (
+            self.kit.children.get(upc=f"C172S-CLASSIC-{count}") for count in (1, 2, 3)
+        )
+        two.attribute_values.all().delete()
+        three.stockrecords.all().delete()
+        page = self.client.get(self.kit.get_absolute_url())
+        self.assertEqual(
+            [choice["label"] for choice in page.context["product"].display_choices],
+            ["1 display", two.title],
+        )
+
     def test_owner_chooses_what_is_in_a_kit(self):
         self.assertEqual(self.save(self.kit, parts=[self.part.pk]).status_code, 302)
         self.assertEqual(list(self.kit.parts.all()), [self.part])
