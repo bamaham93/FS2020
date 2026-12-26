@@ -1,0 +1,34 @@
+{% extends "fs2020/fs2020_base.html" %}
+{% block section1 %}
+<section class="site-section" aria-labelledby="hub-title">
+  <p class="eyebrow">Aviation</p>
+  <h1 id="hub-title">The Briefing Room</h1>
+  <p class="lead">Flight records, weather, and planning tools.</p>
+  <nav class="fs2020-actions" aria-label="Aviation sections">
+    <a href="{% url 'fs2020:briefing_room' %}" aria-current="page">The Briefing Room</a>
+    <a href="{% url 'fs2020:maintenance_hangar' %}">Maintenance Hangar</a>
+  </nav>
+  <div class="home-feature-grid">
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:index' %}">FS2020 Overview</a></h2>
+      <p class="card-text mb-0">Aircraft, airport references, and current METAR observations.</p>
+    </div></article>
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:flights' %}">Flights</a></h2>
+      <p class="card-text mb-0">Recorded flights and aircraft flight history.</p>
+    </div></article>
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:notams' %}">NOTAMS</a></h2>
+      <p class="card-text mb-0">Airport notices from the existing FAA lookup.</p>
+    </div></article>
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:o2_calculator' %}">O2 Calculator</a></h2>
+      <p class="card-text mb-0">Estimate bottle pressure after a temperature change.</p>
+    </div></article>
+    <article class="card"><div class="card-body">
+      <h2 class="card-title"><a href="{% url 'fs2020:aircraft_add' %}">Add Aircraft</a></h2>
+      <p class="card-text mb-0">Add an aircraft to the fleet. Sign in required.</p>
+    </div></article>
+  </div>
+</section>
+{% endblock %}
